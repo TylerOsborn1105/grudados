@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Mark, Muted, Over, Ribbon, T, type IconName } from '@/components/ui';
 import { isError, tapPremium, unlock, welcomeGifts } from '@/lib/api';
-import { door as doorRef, type DoorId } from '@/lib/doors';
+import { door as doorRef, NIGHT_DOORS, PRICE, PRICE_NIGHT, type DoorId } from '@/lib/doors';
 import { inviteLink, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
@@ -15,10 +15,13 @@ import { colors } from '@/theme';
 
 type Plan = { id: string; title: string; price: string; note: string; badge?: string };
 
-const PLANS: Plan[] = [
-  { id: 'anual', title: 'Anual', price: 'R$ 59,90/ano', note: '3 dias grátis · dá R$ 4,99 por mês', badge: 'Mais escolhido' },
+// One yearly plan up front (RevenueCat: a single annual product usually converts best); the rest,
+// including the lifetime anchor, sit behind "Ver outros planos".
+const YEARLY: Plan = { id: 'anual', title: 'Anual', price: 'R$ 4,99/mês', note: '3 dias grátis · R$ 59,90 por ano', badge: 'Mais escolhido' };
+const MORE: Plan[] = [
   { id: 'mensal', title: 'Mensal', price: 'R$ 14,90/mês', note: 'Cancele quando quiser' },
   { id: 'pix_ano', title: '1 ano no Pix', price: 'R$ 59,90', note: 'Pagamento único, sem renovação' },
+  { id: 'vitalicio', title: 'Pra sempre', price: 'R$ 99,90', note: 'Uma vez só, no Pix. Nunca mais paga.' },
 ];
 const GIFT: Plan = { id: 'presente_ano', title: '1 ano de presente', price: 'R$ 59,90', note: 'No Pix. A gente avisa no WhatsApp de um jeito bonito.', badge: 'Presente' };
 const OFFER: Plan = { id: 'oferta', title: 'Anual com desconto', price: 'R$ 39,90 no 1º ano', note: 'Só agora, só uma vez' };
@@ -37,9 +40,15 @@ export default function Paywall() {
   const onboarding = from === 'onboarding';
   const gifting = from === 'gift';
   const single = from === 'door' && door ? doorRef(door as DoorId, state, key) : null;
-  const SINGLE: Plan | null = single ? { id: 'single', title: single.title, price: 'R$ 4,90', note: 'Só desta vez, no Pix' } : null;
-  const plans = gifting ? [GIFT, ...PLANS] : SINGLE ? [SINGLE, ...PLANS] : PLANS;
-  const [pick, setPick] = useState(plans[0].id);
+  const big = single?.door === 'year' || single?.door === 'night';
+  const SINGLE: Plan | null = single ? { id: 'single', title: single.title, price: big ? PRICE_NIGHT : PRICE, note: single.door === 'year' ? 'Uma vez, no Pix. É de vocês pra sempre.' : 'Só desta vez, no Pix' } : null;
+  // Noite completa: offered next to any of the three night doors, as the obvious upgrade over R$4,90.
+  const NIGHT: Plan | null = single && NIGHT_DOORS.includes(single.door)
+    ? { id: 'night', title: 'Noite completa', price: PRICE_NIGHT, note: 'Picante, todos os baralhos e Ir mais fundo, esta noite', badge: 'Melhor noite' } : null;
+  const head = [gifting ? GIFT : null, SINGLE, NIGHT, YEARLY].filter(Boolean) as Plan[];
+  const [more, setMore] = useState(false);
+  const plans = more ? [...head, ...MORE] : head;
+  const [pick, setPick] = useState(head[0].id);
   const [mode, setMode] = useState<'plans' | 'gifts' | 'done'>('plans');
   const [busy, setBusy] = useState(false);
   // The onboarding wall is hard: the close button only shows after a few seconds (Candle does the same).
@@ -69,8 +78,8 @@ export default function Paywall() {
   const buy = async (plan: string) => {
     setBusy(true);
     try {
-      if (plan === 'single' && single) {
-        const r = await unlock(single.door, single.key, 'buy');
+      if ((plan === 'single' || plan === 'night') && single) {
+        const r = await unlock(plan === 'night' ? 'night' : single.door, single.key, 'buy');
         if (!isError(r)) setState(r);
       } else {
         setState(await tapPremium(plan));
@@ -81,6 +90,7 @@ export default function Paywall() {
     }
   };
 
+  const nGifts = state.couple?.gifts ?? (state.couple?.paired ? 3 : 2);
   const giftUntil = state.couple?.giftsUntil ? new Date(state.couple.giftsUntil).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) : 'daqui a 7 dias';
 
   return (
@@ -96,7 +106,7 @@ export default function Paywall() {
         {mode === 'plans' && (
           <>
             <View style={{ height: 56 }} />
-            <Over>{gifting ? 'Presente' : single ? 'Só esta vez' : 'Grudados Premium'}</Over>
+            <Over>{gifting ? 'Presente' : single ? 'Só esta vez' : onboarding ? 'Sua resposta tá guardada' : 'Grudados Premium'}</Over>
             <H size={32}>
               {gifting ? `Dê o Grudados de presente pra ${partner}` : single ? single.title : `Tudo liberado pra você e ${partner}`}
             </H>
@@ -133,6 +143,7 @@ export default function Paywall() {
                 );
               })}
             </View>
+            {!more && <Pressable onPress={() => setMore(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Muted style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Ver outros planos</Muted></Pressable>}
             <Button label={pick === 'anual' ? 'Começar 3 dias grátis' : pick === 'presente_ano' ? 'Dar de presente' : 'Continuar'} busy={busy} onPress={() => buy(pick)} />
             <Muted style={{ textAlign: 'center', fontSize: 13 }}>Teste fechado: nada é cobrado agora.</Muted>
           </>
@@ -142,14 +153,15 @@ export default function Paywall() {
           <View style={{ gap: 16, paddingTop: 30 }}>
             <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 10 }}>
               {[0, 1, 2].map((i) => (
-                <View key={i} style={{ width: 56, height: 56, borderRadius: 16, borderWidth: 1, borderColor: colors.hair, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="gift" size={26} color={colors.accent} />
+                <View key={i} style={{ width: 56, height: 56, borderRadius: 16, borderWidth: 1, borderStyle: i < nGifts ? 'solid' : 'dashed', borderColor: i < nGifts ? colors.hair : colors.muted, backgroundColor: i < nGifts ? colors.surface : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={i < nGifts ? 'gift' : 'lock'} size={i < nGifts ? 26 : 20} color={i < nGifts ? colors.accent : colors.muted} />
                 </View>
               ))}
             </View>
-            <H size={30} style={{ textAlign: 'center' }}>3 presentes pra vocês começarem</H>
+            <H size={30} style={{ textAlign: 'center' }}>{nGifts} presentes pra vocês começarem</H>
             <T style={{ textAlign: 'center', fontSize: 17, color: colors.muted }}>
               Usem pra abrir o que quiserem: uma noite no Modo Picante, ir mais fundo numa pergunta, salvar a sequência. Valem até {giftUntil}.
+              {!state.couple?.paired ? ` E tem mais 1 esperando: ele chega quando ${partner} entrar.` : ''}
             </T>
             <Button label="Começar" onPress={leave} />
             <Pressable onPress={() => buy(OFFER.id)} accessibilityRole="button">

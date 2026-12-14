@@ -52,8 +52,8 @@ export default function Comecar() {
     try {
       const s = await createCouple({ name: name.trim(), partner: partner.trim(), startedOn: iso, status, ref: creatorRef() });
       setState(s);
+      // No wall yet: they answer the first question first, and the wall comes right after (index.tsx).
       router.replace('/');
-      router.push({ pathname: '/paywall', params: { from: 'onboarding' } });
     } finally {
       setBusy(false);
     }

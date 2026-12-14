@@ -8,7 +8,7 @@ export const DEMO = !SUPABASE_URL;
 
 type Answer = { day: string; q: number; me?: string; them?: string; myReaction?: string; theirReaction?: string };
 type Db = {
-  couple: null | { code: string; startedOn: string | null; status: string | null; premium: boolean; paired: boolean; partnerName: string; myName: string; iStarted: boolean; createdDay: string; photoMe?: string | null;
+  couple: null | { code: string; startedOn: string | null; status: string | null; premium: boolean; paired: boolean; partnerName: string; myName: string; iStarted: boolean; createdDay: string; photoMe?: string | null; pairBonus?: boolean;
     gifts?: number; giftsUntil?: string | null; giftsGiven?: boolean; unlocks?: string[]; spicyMe?: boolean; partnerSpicy?: boolean };
   answers: Answer[];
 };
@@ -105,6 +105,7 @@ export async function demo(fn: string, args: Record<string, unknown>): Promise<u
           const d2 = await load();
           if (!d2.couple) return;
           d2.couple.paired = true;
+          if (d2.couple.giftsGiven && !d2.couple.pairBonus) { d2.couple.gifts = (d2.couple.gifts ?? 0) + 1; d2.couple.pairBonus = true; }
           await save(d2);
           if (d2.answers.find((x) => x.day === today())?.me) partnerAnswersSoon();
         }, 4000);
@@ -142,7 +143,7 @@ export async function demo(fn: string, args: Record<string, unknown>): Promise<u
       return state(db);
     case 'gr_welcome_gifts':
       if (db.couple && !db.couple.giftsGiven) {
-        Object.assign(db.couple, { gifts: 3, giftsUntil: new Date(Date.now() + 7 * 86400000).toISOString(), giftsGiven: true });
+        Object.assign(db.couple, { gifts: db.couple.paired ? 3 : 2, pairBonus: db.couple.paired, giftsUntil: new Date(Date.now() + 7 * 86400000).toISOString(), giftsGiven: true });
         await save(db);
       }
       return state(db);

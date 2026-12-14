@@ -8,13 +8,23 @@ import { daysSince, monthsLabel } from './dates';
 // The paid "doors" around the free daily ritual. Every one costs R$4,90 once (fake door in the test),
 // opens with a welcome gift, or comes with Premium.
 
-export type DoorId = 'spicy' | 'deeper' | 'recap' | 'milestone' | 'rescue' | 'deck';
+export type DoorId = 'spicy' | 'deeper' | 'recap' | 'milestone' | 'rescue' | 'deck' | 'night' | 'year';
 export type DoorRef = { door: DoorId; key: string; icon: IconName; title: string; teaser: string; price: string };
 
 export const PRICE = 'R$ 4,90';
 
+export const PRICE_NIGHT = 'R$ 9,90';
+
+/** Doors that "Noite completa" opens for the same day. */
+export const NIGHT_DOORS: DoorId[] = ['spicy', 'deck', 'deeper'];
+
 export const isOpen = (s: State, door: DoorId, key: string) =>
-  !!s.couple?.premium || !!s.couple?.unlocks?.includes(`${door}:${key}`);
+  !!s.couple?.premium || !!s.couple?.unlocks?.includes(`${door}:${key}`) ||
+  (NIGHT_DOORS.includes(door) && !!s.couple?.unlocks?.includes(`night:${key}`));
+
+/** Retrospectiva of the year: on sale through December and the first half of January. */
+export const yearOnSale = (now = new Date()) => now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 15);
+export const recapYear = (now = new Date()) => String(now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear());
 
 const parse = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -67,6 +77,12 @@ export function door(door: DoorId, s: State, key?: string): DoorRef {
       return { door, key: key ?? s.rescue?.day ?? day, icon: 'buoy', title: `Salvar a sequência de ${s.rescue?.streak ?? ''} dias`, teaser: 'Ontem passou batido. Dá pra recuperar a sequência de vocês.', price: PRICE };
     case 'deck':
       return { door, key: key ?? day, icon: 'wine', title: 'Modo encontro liberado', teaser: 'Todos os baralhos, a noite inteira.', price: `${PRICE} esta noite` };
+    case 'night':
+      return { door, key: key ?? day, icon: 'moon', title: 'Noite completa', teaser: 'Modo Picante, todos os baralhos e Ir mais fundo, a noite inteira.', price: `${PRICE_NIGHT} esta noite` };
+    case 'year': {
+      const y = key ?? recapYear();
+      return { door, key: y, icon: 'party', title: `Retrospectiva ${y} de vocês`, teaser: `O ano de vocês em respostas, pronto pra postar nos stories.`, price: PRICE_NIGHT };
+    }
   }
 }
 

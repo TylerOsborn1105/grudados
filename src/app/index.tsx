@@ -6,7 +6,7 @@ import { Button, Card, H, Icon, Muted, Over, Ribbon, Row, T, TabBar, type IconNa
 import { guessFor, isGuessDay, parseGuess } from '@/content/doors';
 import { DAILY } from '@/content/questions';
 import { answer, history, isError, react, type HistoryDay, type State } from '@/lib/api';
-import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, type DoorRef } from '@/lib/doors';
+import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, recapYear, yearOnSale, type DoorRef } from '@/lib/doors';
 import { daysSince, monthsLabel, nextMesversario } from '@/lib/dates';
 import { DEMO, demo } from '@/lib/demo';
 import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
@@ -121,6 +121,9 @@ function Today({ s }: { s: State }) {
         setState(r);
         setText('');
         nudge('answered');
+        // The subscription wall, once, right after the starter's first answer: they've put something in,
+        // and Premium is now about the answer they're waiting for.
+        if (c.iStarted && !c.giftsGiven && !c.premium) router.push({ pathname: '/paywall', params: { from: 'onboarding' } });
       }
     } finally {
       setBusy(false);
@@ -418,6 +421,7 @@ export default function Home() {
           <Row icon="flame" title="Modo Picante" tag="18+"
             detail={s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? `Esperando ${s.couple!.partnerName || 'seu amor'} topar` : 'Só abre se os dois toparem.'}
             onPress={() => openDoor(doorRef('spicy', s))} />
+          {yearOnSale() && <Row icon="party" title={`Retrospectiva ${recapYear()}`} tag="NOVO" detail="O ano de vocês em respostas, pronto pra postar." onPress={() => { track('door_tap', { door: 'year', via: 'row' }); openDoor(doorRef('year', s)); }} />}
           <Row icon="phone" title="Papel de parede de hoje" detail="Os dias juntos de vocês na tela de bloqueio." onPress={() => void shareWallpaper(s)} last />
         </View>
       </ScrollView>

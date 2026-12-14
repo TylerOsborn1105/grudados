@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Lock } from '@/components/Lock';
-import { Button, Card, Chip, H, Icon, Muted, Over, T } from '@/components/ui';
+import { Button, Card, Chip, H, Icon, Muted, Over, Row, T } from '@/components/ui';
+import { shareYearStory, yearStats } from '@/lib/yearStory';
 import { answerText, questionFor } from '@/content/day';
 import { DEEPER, MILESTONE_QS, SPICY, SPICY_FREE, SPICY_LEVELS } from '@/content/doors';
 import { history, setSpicy, type HistoryDay, type State } from '@/lib/api';
@@ -14,7 +15,7 @@ import { nudge } from '@/lib/webpush';
 import { track } from '@/lib/track';
 import { colors } from '@/theme';
 
-const DOORS: DoorId[] = ['spicy', 'deeper', 'recap', 'milestone', 'rescue', 'deck'];
+const DOORS: DoorId[] = ['spicy', 'deeper', 'recap', 'milestone', 'rescue', 'deck', 'night', 'year'];
 
 function Cards({ cards, free, open, lock }: { cards: string[]; free: number; open: boolean; lock: React.ReactNode }) {
   const [i, setI] = useState(0);
@@ -73,6 +74,32 @@ function SpicyLevels({ s }: { s: State }) {
         {SPICY_LEVELS.map((l, i) => <Chip key={l.id} label={l.title} active={i === lv} onPress={() => { track('spicy_level', { level: l.id }); setLv(i); }} />)}
       </View>
       <Cards key={L.id} cards={SPICY.slice(L.from, L.to)} free={SPICY_FREE} open={isOpen(s, 'spicy', d.key)} lock={<Lock s={s} d={d} />} />
+    </View>
+  );
+}
+
+function YearRecap({ s, year }: { s: State; year: string }) {
+  const [days, setDays] = useState<HistoryDay[] | null>(null);
+  useEffect(() => { history().then(setDays).catch(() => setDays([])); }, []);
+  if (!days) return <Muted>Montando a retrospectiva…</Muted>;
+  const st = yearStats(days, year);
+  const p = s.couple?.partnerName || 'Seu amor';
+  return (
+    <View style={{ gap: 14 }}>
+      <Card style={{ gap: 14 }}>
+        <View><H size={56}>{st.both}</H><Over>{st.both === 1 ? 'pergunta respondida juntos' : 'perguntas respondidas juntos'}</Over></View>
+        <View><H size={40}>{st.best}</H><Over>{st.best === 1 ? 'dia de sequência, o recorde' : 'dias seguidos, o recorde'}</Over></View>
+        {st.top && <T>Reação do ano: <T style={{ fontWeight: '700' }}>{st.top}</T></T>}
+      </Card>
+      {st.fav && (
+        <Card style={{ gap: 8 }}>
+          <Over>A resposta do ano</Over>
+          <T style={{ fontWeight: '700' }}>{questionFor(st.fav.q)}</T>
+          <T><T style={{ fontWeight: '700' }}>Você: </T>{answerText(st.fav.q, st.fav.mine)}</T>
+          <T><T style={{ fontWeight: '700' }}>{p}: </T>{answerText(st.fav.q, st.fav.partner)}</T>
+        </Card>
+      )}
+      <Button icon="sparkles" label="Postar nos stories" onPress={() => void shareYearStory(s, st)} />
     </View>
   );
 }
@@ -141,6 +168,17 @@ export default function Porta() {
       </View>
     );
   } else if (id === 'recap') body = <Recap s={s} monthKey={d.key} />;
+  else if (id === 'year') body = <YearRecap s={s} year={d.key} />;
+  else if (id === 'night') {
+    body = (
+      <View style={{ gap: 10 }}>
+        <Muted>Tudo liberado até o fim do dia.</Muted>
+        <Row icon="flame" title="Modo Picante" onPress={() => router.replace({ pathname: '/porta', params: { door: 'spicy' } })} />
+        <Row icon="wine" title="Modo encontro" detail="Todos os baralhos" onPress={() => router.replace('/encontro')} />
+        <Row icon="waves" title="Ir mais fundo" detail="3 perguntas sobre a resposta de hoje" onPress={() => router.replace({ pathname: '/porta', params: { door: 'deeper' } })} last />
+      </View>
+    );
+  }
   else if (id === 'milestone') {
     body = (
       <View style={{ gap: 12 }}>
