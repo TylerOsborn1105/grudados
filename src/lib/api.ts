@@ -1,0 +1,61 @@
+import { DEMO, demo } from './demo';
+import { ensureUser, supabase } from './supabase';
+
+export type CoupleStatus = 'namorando' | 'noivos' | 'casados' | 'distancia';
+
+export type State = {
+  me?: { name: string };
+  couple: null | {
+    code: string;
+    startedOn: string | null;
+    status: CoupleStatus | null;
+    premium: boolean;
+    paired: boolean;
+    partnerName: string | null;
+    iStarted: boolean;
+    createdDay: string;
+  };
+  today?: {
+    day: string;
+    q: number;
+    mine: string | null;
+    myReaction: string | null;
+    partnerAnswered: boolean;
+    /** Only filled once you have answered: the whole point of the app. */
+    partner: string | null;
+    partnerReaction: string | null;
+  };
+  streak?: number;
+  daysTogether?: number;
+};
+
+export type HistoryDay = { day: string; q: number; mine: string; my_reaction: string | null; partner: string | null; partner_reaction: string | null };
+export type Peek = { name: string; full: boolean; answered: boolean } | null;
+export type ApiError = { error: 'not_found' | 'full' | 'already_paired' | 'length' | 'no_couple' | 'network' };
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (DEMO) return demo(fn, args) as Promise<T>;
+  await ensureUser();
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  return data as T;
+}
+
+const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export const getState = () => rpc<State>('gr_state');
+export const createCouple = (p: { name: string; partner: string; startedOn: string | null; status: CoupleStatus | null; ref: string | null }) =>
+  rpc<State>('gr_create', { p_name: p.name, p_partner: p.partner, p_started_on: p.startedOn, p_status: p.status, p_tz: tz(), p_ref: p.ref });
+export const joinCouple = (code: string, name: string) => rpc<State | ApiError>('gr_join', { p_code: code, p_name: name });
+export const peek = (code: string) => rpc<Peek>('gr_peek', { p_code: code });
+export const answer = (text: string) => rpc<State | ApiError>('gr_answer', { p_text: text });
+export const react = (emoji: string) => rpc<State>('gr_react', { p_emoji: emoji });
+export const history = () => rpc<HistoryDay[]>('gr_history');
+export const tapPremium = (plan: string) => rpc<State>('gr_premium', { p_plan: plan });
+export const unpair = () => rpc<State>('gr_unpair');
+export const deleteMe = async () => {
+  await rpc('gr_delete_me');
+  if (!DEMO) await supabase.auth.signOut().catch(() => {});
+};
+
+export const isError = (x: unknown): x is ApiError => !!x && typeof x === 'object' && 'error' in x;

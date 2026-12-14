@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Grudados",
+    "slug": "grudados",
+    "scheme": "grudados",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FBF4EC",
+    "android": {
+      "package": "app.grudados",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#E5484D",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "permissions": []
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.grudados"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-localization",
+      "expo-image"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "Grudados: uma pergunta por dia pra vocês dois",
+      "shortName": "Grudados",
+      "description": "Uma pergunta por dia pro casal. A resposta do seu amor só aparece quando você responde a sua. Só para maiores de 18.",
+      "themeColor": "#FBF4EC",
+      "backgroundColor": "#FBF4EC",
+      "lang": "pt-BR"
+    }
+  }
+}
