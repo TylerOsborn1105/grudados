@@ -1,11 +1,38 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView } from 'react-native';
-import { Button, Card, Muted, T } from '@/components/ui';
-import { deleteMe, unpair } from '@/lib/api';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Button, Card, Muted, Over, T } from '@/components/ui';
+import { deleteMe, isError, setStarted, unpair } from '@/lib/api';
+import { parseBR } from '@/lib/dates';
 import { inviteLink, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
 import { colors } from '@/theme';
+
+const toBR = (iso: string | null | undefined) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+const mask = (t: string) => { const d = t.replace(/\D/g, '').slice(0, 8); return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/'); };
+
+/** "Desde quando": fix a typo after onboarding. */
+function StartDate() {
+  const { state, setState } = useApp();
+  const [v, setV] = useState(toBR(state.couple?.startedOn));
+  const [saved, setSaved] = useState(false);
+  const iso = parseBR(v);
+  const changed = (iso ?? '') !== (state.couple?.startedOn ?? '');
+  return (
+    <Card style={{ gap: 10 }}>
+      <Over>Desde quando vocês estão juntos</Over>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+        <TextInput value={v} onChangeText={(t) => { setV(mask(t)); setSaved(false); }} placeholder="DD/MM/AAAA" keyboardType="number-pad"
+          style={{ flex: 1, borderWidth: 1, borderColor: colors.hair, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17, color: colors.text }} />
+        <Button label={saved ? 'Salvo' : 'Salvar'} disabled={!changed || (v.length > 0 && !iso)} onPress={async () => {
+          const r = await setStarted(iso);
+          if (!isError(r)) { setState(r); setSaved(true); }
+        }} />
+      </View>
+      {v.length === 10 && !iso && <Muted style={{ color: colors.danger }}>Essa data não existe (ou ainda não chegou).</Muted>}
+    </Card>
+  );
+}
 
 function confirm(msg: string) {
   if (Platform.OS === 'web' && typeof window !== 'undefined') return window.confirm(msg);
@@ -23,13 +50,14 @@ export default function Ajustes() {
       {c && (
         <Card style={{ gap: 6 }}>
           <T style={{ fontWeight: '700' }}>{state.me?.name} & {p}</T>
-          <Muted>{c.paired ? 'Vocês estão grudados 💛' : `Esperando ${p} entrar.`}</Muted>
+          <Muted>{c.paired ? 'Vocês estão grudados.' : `Esperando ${p} entrar.`}</Muted>
           <Muted>{c.premium ? 'Premium: liberado no teste fechado' : 'Plano grátis'}</Muted>
           {!c.paired && (
             <Button kind="wa" label="Reenviar convite" onPress={() => openWhatsApp(`Entra no Grudados comigo 💛 ${inviteLink(c.code)}`, 'invite_again')} style={{ marginTop: 8 }} />
           )}
         </Card>
       )}
+      {c && <StartDate />}
       <Card style={{ gap: 6 }}>
         <T style={{ fontWeight: '700' }}>Sobre o teste</T>
         <Muted>

@@ -1,3 +1,5 @@
+import type { IconName } from '@/components/Icon';
+
 // Our own question bank (pt-BR). Gender-neutral on purpose: no "amado/amada".
 // The daily question is DAILY[(days since the couple started on Grudados) % DAILY.length], the same on both phones.
 // Never reorder or delete lines once live: answers keep the index. Add new ones at the end.
@@ -186,7 +188,7 @@ export const DAILY: string[] = [
   'Complete: "Com você eu aprendi que..."',
 ];
 
-export type Deck = { id: string; title: string; blurb: string; emoji: string; cards: string[] };
+export type Deck = { id: string; title: string; blurb: string; icon: IconName; cards: string[] };
 
 /** Modo encontro: Premium decks for date night. FREE_CARDS of each are open to everyone. */
 export const FREE_CARDS = 3;
@@ -196,7 +198,7 @@ export const DECKS: Deck[] = [
     id: 'noite',
     title: 'Noite a dois',
     blurb: 'Pra jantar, pro sofá, pra chamada de vídeo.',
-    emoji: '🕯️',
+    icon: 'wine',
     cards: [
       'Qual foi a primeira impressão que você teve de mim? Acertou?',
       'Conta uma coisa que você nunca contou pra ninguém (mas pode contar pra mim).',
@@ -224,7 +226,7 @@ export const DECKS: Deck[] = [
     id: 'planos',
     title: 'Sonhos e planos',
     blurb: 'O futuro da gente, em voz alta.',
-    emoji: '✨',
+    icon: 'sparkles',
     cards: [
       'Onde você quer que a gente more daqui a 10 anos?',
       'Que viagem a gente precisa fazer antes de virar velhinhos?',
@@ -252,7 +254,7 @@ export const DECKS: Deck[] = [
     id: 'provavel',
     title: 'Quem é mais provável',
     blurb: 'Contem até 3 e apontem pra quem. Sem dó.',
-    emoji: '👉',
+    icon: 'hand',
     cards: [
       'Quem é mais provável de esquecer uma data importante?',
       'Quem é mais provável de chorar num filme de animação?',
@@ -280,7 +282,7 @@ export const DECKS: Deck[] = [
     id: 'distancia',
     title: 'À distância',
     blurb: 'Pra quem namora por chamada de vídeo.',
-    emoji: '✈️',
+    icon: 'plane',
     cards: [
       'Qual é a primeira coisa que você quer fazer quando a gente se encontrar?',
       'Que horas é mais difícil ficar longe de mim?',
@@ -308,7 +310,7 @@ export const DECKS: Deck[] = [
     id: 'fe',
     title: 'Fé a dois',
     blurb: 'Pra casais que caminham com Deus juntos.',
-    emoji: '🙏',
+    icon: 'handheart',
     cards: [
       'Pelo que você quer agradecer a Deus hoje?',
       'Qual versículo ou palavra mais te marcou esse ano?',
@@ -336,7 +338,7 @@ export const DECKS: Deck[] = [
     id: 'comemorar',
     title: 'Pra comemorar',
     blurb: 'Mesversário, aniversário de namoro, data especial.',
-    emoji: '🎉',
+    icon: 'party',
     cards: [
       'Qual foi o melhor momento desde o nosso último mesversário?',
       'O que você aprendeu sobre mim esse mês?',
@@ -364,7 +366,7 @@ export const DECKS: Deck[] = [
     id: 'dinheiro',
     title: 'Dinheiro a dois',
     blurb: 'Falar de grana sem briga.',
-    emoji: '💸',
+    icon: 'wallet',
     cards: [
       'Como era o dinheiro na sua casa quando você era criança?',
       'Você é mais de guardar ou de gastar?',
@@ -392,7 +394,7 @@ export const DECKS: Deck[] = [
     id: 'pazes',
     title: 'Pra fazer as pazes',
     blurb: 'Depois de uma briga. Com calma, um de cada vez.',
-    emoji: '🕊️',
+    icon: 'feather',
     cards: [
       'O que você sentiu, de verdade, quando a gente discutiu?',
       'O que você precisava de mim naquela hora?',
@@ -420,7 +422,7 @@ export const DECKS: Deck[] = [
     id: 'comeco',
     title: 'Começando agora',
     blurb: 'Pra quem ainda tá se conhecendo.',
-    emoji: '🌱',
+    icon: 'sprout',
     cards: [
       'Qual foi a sua primeira impressão de mim, sem filtro?',
       'O que te fez topar o primeiro encontro?',

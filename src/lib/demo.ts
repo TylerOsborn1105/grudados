@@ -19,10 +19,10 @@ export const onDemoChange = (fn: () => void) => { listeners.add(fn); return () =
 
 const PARTNER_LINES = [
   'Seu sorriso, de longe. Juro.',
-  'Aquela do carro, você sabe qual 🎶',
+  'Aquela do carro, você sabe qual',
   'O dia da chuva no show. Melhor dia.',
   'Ficar de pijama o dia inteiro com você e pedir pizza.',
-  'Quando você fala sozinho(a) cozinhando 😂',
+  'Quando você fala sozinho(a) cozinhando',
 ];
 
 const today = () => {
@@ -159,6 +159,9 @@ export async function demo(fn: string, args: Record<string, unknown>): Promise<u
       await save(db);
       return state(db);
     }
+    case 'gr_set_started':
+      if (db.couple) { db.couple.startedOn = (args.p_started_on as string) ?? null; await save(db); }
+      return state(db);
     case 'gr_spicy':
       if (db.couple) {
         db.couple.spicyMe = !!args.p_on;

@@ -65,6 +65,7 @@ export const tapPremium = (plan: string) => rpc<State>('gr_premium', { p_plan: p
 export const welcomeGifts = () => rpc<State>('gr_welcome_gifts');
 export const unlock = (door: string, key: string, via: 'gift' | 'buy') => rpc<State | ApiError>('gr_unlock', { p_door: door, p_key: key, p_via: via });
 export const setSpicy = (on: boolean) => rpc<State>('gr_spicy', { p_on: on });
+export const setStarted = (iso: string | null) => rpc<State>('gr_set_started', { p_started_on: iso });
 export const unpair = () => rpc<State>('gr_unpair');
 export const deleteMe = async () => {
   await rpc('gr_delete_me');

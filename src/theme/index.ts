@@ -4,6 +4,7 @@ export type Palette = {
   bg: string; surface: string; surfaceHigh: string; line: string; text: string; muted: string;
   accent: string; accentSoft: string; accentInk: string; gold: string; green: string; danger: string;
   me: string; them: string; wa: string; sun: string; pink: string; plum: string; night: boolean;
+  cta: string; ctaInk: string; hair: string;
 };
 
 export const DAY: Palette = {
@@ -26,6 +27,9 @@ export const DAY: Palette = {
   pink: '#FF4F8B',
   plum: '#2A0E36',
   night: false,
+  cta: '#2A0E36',
+  ctaInk: '#FFF4EC',
+  hair: 'rgba(42,14,54,0.10)',
 };
 
 export const NIGHT: Palette = {
@@ -48,6 +52,9 @@ export const NIGHT: Palette = {
   pink: '#FF4F8B',
   plum: '#1C0824',
   night: true,
+  cta: '#FFF3EA',
+  ctaInk: '#2A0E36',
+  hair: 'rgba(255,243,234,0.12)',
 };
 
 /** Live palette. Screens read it at render; the app state re-renders everyone when the mode flips. */
@@ -73,4 +80,11 @@ export const fonts = {
   display: 'Unbounded, "DM Sans", system-ui, sans-serif',
 };
 
-export const radius = { card: 22, pill: 999 };
+/** Stripe-style ribbon: a skewed band of sunset light. */
+export const ribbon = () =>
+  'radial-gradient(60% 80% at 20% 40%, #FFC26B 0%, rgba(255,194,107,0) 60%),' +
+  'radial-gradient(50% 70% at 65% 30%, #FF4F8B 0%, rgba(255,79,139,0) 65%),' +
+  'radial-gradient(60% 90% at 90% 70%, #7B2D8E 0%, rgba(123,45,142,0) 70%),' +
+  'linear-gradient(100deg, #FF9A4D 0%, #FF7A3D 25%, #FF4F8B 55%, #B03A8C 78%, #4A1A5E 100%)';
+
+export const radius = { card: 18, pill: 999, button: 14 };

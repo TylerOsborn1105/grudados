@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Lock } from '@/components/Lock';
-import { Button, Card, H, Muted, T, TabBar } from '@/components/ui';
+import { Button, Card, H, Icon, Muted, Over, Row, TabBar } from '@/components/ui';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DECKS, FREE_CARDS, type Deck } from '@/content/questions';
 import { door as doorRef, isOpen, openDoor } from '@/lib/doors';
@@ -20,32 +20,19 @@ export default function Encontro() {
   if (!deck) {
     return (
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 18, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
-        <H size={26}>Modo encontro</H>
-        <Muted>Um celular entre vocês dois. Uma pergunta por vez, em voz alta.</Muted>
-        {DECKS.map((d) => (
-          <Pressable key={d.id} accessibilityRole="button" onPress={() => { track('deck_open', { deck: d.id }); setDeck(d); setI(0); }}>
-            <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-              <T style={{ fontSize: 32 }}>{d.emoji}</T>
-              <View style={{ flex: 1 }}>
-                <T style={{ fontWeight: '700', fontSize: 18 }}>{d.title}</T>
-                <Muted>{d.blurb}</Muted>
-                <Muted style={{ fontSize: 12, marginTop: 2 }}>{premium ? `${d.cards.length} perguntas` : `${FREE_CARDS} grátis · ${d.cards.length} no Premium`}</Muted>
-              </View>
-            </Card>
-          </Pressable>
-        ))}
-        <Pressable accessibilityRole="button" onPress={() => openDoor(doorRef('spicy', state))}>
-          <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-            <T style={{ fontSize: 32 }}>🔥</T>
-            <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '700', fontSize: 18 }}>Modo Picante</T>
-              <Muted>Pra esquentar. Só abre se os dois toparem. 18+</Muted>
-            </View>
-          </Card>
-        </Pressable>
-        <Card style={{ backgroundColor: colors.surfaceHigh, borderColor: colors.surfaceHigh }}>
-          <T style={{ fontWeight: '700' }}>Em breve</T>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 22, paddingBottom: 32, gap: 18, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
+        <Over>Modo encontro</Over>
+        <H size={30}>Um celular entre vocês dois.</H>
+        <Muted>Uma pergunta por vez, em voz alta. {premium ? 'Tudo liberado.' : `${FREE_CARDS} perguntas grátis em cada baralho.`}</Muted>
+        <View>
+          {DECKS.map((d) => (
+            <Row key={d.id} icon={d.icon} title={d.title} detail={d.blurb} tag={premium ? undefined : `${d.cards.length}`}
+              onPress={() => { track('deck_open', { deck: d.id }); setDeck(d); setI(0); }} />
+          ))}
+          <Row icon="flame" title="Modo Picante" detail="Pra esquentar. Só abre se os dois toparem." tag="18+" onPress={() => openDoor(doorRef('spicy', state))} last />
+        </View>
+        <Card style={{ backgroundColor: 'transparent' }}>
+          <Over>Em breve</Over>
           <Muted>Dia dos Namorados · Viagem a dois · Primeiro ano juntos</Muted>
         </Card>
       </ScrollView>
@@ -67,8 +54,11 @@ export default function Encontro() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
     <View style={{ flex: 1, padding: 20, gap: 16, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
-      <Pressable onPress={() => setDeck(null)}><Muted>← Baralhos</Muted></Pressable>
-      <Muted style={{ textAlign: 'center' }}>{deck.emoji} {deck.title} · {Math.min(i + 1, deck.cards.length)}/{deck.cards.length}</Muted>
+      <Pressable onPress={() => setDeck(null)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="chevron" size={18} color={colors.muted} /></View>
+        <Muted>Baralhos</Muted>
+      </Pressable>
+      <Over style={{ textAlign: 'center' }}>{deck.title} · {Math.min(i + 1, deck.cards.length)} de {deck.cards.length}</Over>
       <Card style={{ flex: 1, justifyContent: 'center', padding: 28, minHeight: 300 }}>
         {locked ? (
           state.couple ? <Lock s={state} d={{ ...night, title: `Mais ${deck.cards.length - FREE_CARDS} perguntas esperando por vocês`, teaser: 'Todos os baralhos liberados a noite inteira.' }} /> : null

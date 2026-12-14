@@ -2,7 +2,7 @@ import { Link, Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, H, Muted, T, TabBar } from '@/components/ui';
+import { Button, Card, H, Icon, Mark, Muted, Over, Ribbon, Row, T, TabBar, type IconName } from '@/components/ui';
 import { guessFor, isGuessDay, parseGuess } from '@/content/doors';
 import { DAILY } from '@/content/questions';
 import { answer, history, isError, react, type HistoryDay, type State } from '@/lib/api';
@@ -16,16 +16,28 @@ import { shareWallpaper } from '@/lib/wallpaper';
 import { enablePush, nudge, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
 import { colors } from '@/theme';
 
-const REACTIONS = ['❤️', '😂', '🥹', '😮', '🔥'];
+// Stored as emoji (unchanged data); shown as line icons.
+const REACTIONS: { e: string; icon: IconName; label: string }[] = [
+  { e: '❤️', icon: 'heart', label: 'Amei' },
+  { e: '😂', icon: 'laugh', label: 'Ri' },
+  { e: '🥹', icon: 'handheart', label: 'Me tocou' },
+  { e: '😮', icon: 'zap', label: 'Uau' },
+  { e: '🔥', icon: 'flame', label: 'Fogo' },
+];
+const reactionIcon = (e: string | null | undefined) => REACTIONS.find((r) => r.e === e)?.icon;
 
 function Bubble({ who, text, mine, reaction }: { who: string; text: string; mine?: boolean; reaction?: string | null }) {
   return (
     <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 4 }}>
       <Muted style={{ textAlign: mine ? 'right' : 'left', fontSize: 13 }}>{who}</Muted>
-      <View style={{ backgroundColor: mine ? colors.me : colors.them, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 }}>
+      <View style={{ backgroundColor: mine ? colors.me : colors.them, borderRadius: 16, borderBottomRightRadius: mine ? 4 : 16, borderBottomLeftRadius: mine ? 16 : 4, paddingVertical: 11, paddingHorizontal: 15 }}>
         <T selectable>{text}</T>
       </View>
-      {reaction ? <T style={{ alignSelf: mine ? 'flex-start' : 'flex-end', fontSize: 20, marginTop: -10 }}>{reaction}</T> : null}
+      {reactionIcon(reaction) ? (
+        <View style={{ alignSelf: mine ? 'flex-start' : 'flex-end', marginTop: -12, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.hair, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={reactionIcon(reaction)!} size={15} color={colors.accent} fill={reaction === '❤️' ? colors.accent : undefined} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -37,23 +49,22 @@ function Counter({ s }: { s: State }) {
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <View style={{ backgroundColor: colors.surfaceHigh, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-          <T style={{ fontWeight: '700', fontSize: 14 }}>{s.me?.name}{c.partnerName ? ` & ${c.partnerName}` : ''}</T>
-        </View>
+        <T style={{ fontWeight: '600', fontSize: 15 }}>{s.me?.name}{c.partnerName ? ` & ${c.partnerName}` : ''}</T>
         {!!s.streak && s.streak > 0 && (
-          <View style={{ backgroundColor: colors.surfaceHigh, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-            <T style={{ fontWeight: '700', fontSize: 14 }}>🔥 {s.streak}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Icon name="flame" size={15} color={colors.accent} />
+            <T style={{ fontWeight: '600', fontSize: 14, color: colors.accent }}>{s.streak} {s.streak === 1 ? 'dia' : 'dias'} seguidos</T>
           </View>
         )}
       </View>
       {days !== null && (
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <H size={40} style={{ color: colors.accent }}>{days.toLocaleString('pt-BR')}</H>
-          <T style={{ fontWeight: '600' }}>dias juntos</T>
+        <View style={{ gap: 0, marginTop: 4 }}>
+          <H size={64} style={{ letterSpacing: -1.5 }}>{days.toLocaleString('pt-BR')}</H>
+          <Over style={{ color: colors.text }}>dias juntos</Over>
         </View>
       )}
       {mes && (
-        <Muted>{mes.inDays === 0 ? `Hoje é mesversário de ${monthsLabel(mes.months)}! 🎉` : `Mesversário de ${monthsLabel(mes.months)} em ${mes.inDays} ${mes.inDays === 1 ? 'dia' : 'dias'}`}</Muted>
+        <Muted>{mes.inDays === 0 ? `Hoje é mesversário de ${monthsLabel(mes.months)}` : `Mesversário de ${monthsLabel(mes.months)} em ${mes.inDays} ${mes.inDays === 1 ? 'dia' : 'dias'}`}</Muted>
       )}
     </View>
   );
@@ -68,8 +79,9 @@ function Invite({ s }: { s: State }) {
     if (DEMO) void demo('demo_partner_join', {});
   };
   return (
-    <Card style={{ gap: 10, backgroundColor: colors.accentSoft, borderColor: colors.accentSoft }}>
-      <T style={{ fontWeight: '700', fontSize: 17 }}>Falta {p} entrar</T>
+    <Card style={{ gap: 10 }}>
+      <Over>Convite</Over>
+      <T style={{ fontWeight: '600', fontSize: 17 }}>Falta {p} entrar</T>
       <Muted>Mande o convite. Quando {p} entrar, vocês respondem juntos todo dia.</Muted>
       <Button kind="wa" label={`Chamar ${p} no WhatsApp`} onPress={share} />
       {DEMO && <Muted style={{ fontSize: 12 }}>Demonstração: {p} entra sozinho(a) uns segundos depois.</Muted>}
@@ -112,15 +124,15 @@ function Today({ s }: { s: State }) {
   };
 
   return (
-    <Card style={{ gap: 14, padding: 22, borderTopWidth: 5, borderTopColor: colors.sun }}>
-      <Muted style={{ textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, fontWeight: '700' }}>{g ? `Dia de adivinhar · você conhece ${p}?` : 'Pergunta de hoje'}</Muted>
-      <H size={24}>{q}</H>
+    <Card style={{ gap: 16, padding: 22 }}>
+      <Over>{g ? `Dia de adivinhar · você conhece ${p}?` : 'Pergunta de hoje'}</Over>
+      <H size={27}>{q}</H>
 
       {!t.mine && (
         <>
           {c.paired && (
             <T style={{ color: t.partnerAnswered ? colors.accent : colors.muted, fontWeight: t.partnerAnswered ? '700' : '400' }}>
-              {t.partnerAnswered ? `🔒 ${p} já respondeu. Responda pra ver.` : `${p} ainda não respondeu.`}
+              {t.partnerAnswered ? `${p} já respondeu. Responda pra ver.` : `${p} ainda não respondeu.`}
             </T>
           )}
           {g ? (
@@ -146,9 +158,9 @@ function Today({ s }: { s: State }) {
       {t.mine && !t.partner && (
         <>
           <Bubble who="Você" text={g ? g.options[parseGuess(t.mine)?.me ?? 0] : t.mine} mine />
-          <View style={{ backgroundColor: colors.surfaceHigh, borderRadius: 16, padding: 16, alignItems: 'center', gap: 4 }}>
-            <T style={{ fontSize: 26 }}>🔒</T>
-            <T style={{ fontWeight: '700' }}>{c.paired ? `Esperando ${p} responder` : `${p} ainda não entrou`}</T>
+          <View style={{ borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, padding: 18, alignItems: 'center', gap: 6 }}>
+            <Icon name="lock" size={22} color={colors.muted} />
+            <T style={{ fontWeight: '600' }}>{c.paired ? `Esperando ${p} responder` : `${p} ainda não entrou`}</T>
             <Muted style={{ textAlign: 'center' }}>As duas respostas aparecem quando vocês dois responderem.</Muted>
           </View>
           {c.paired && <Button kind="wa" label={`Cutucar ${p} no WhatsApp`} onPress={poke} />}
@@ -164,16 +176,19 @@ function Today({ s }: { s: State }) {
               <Bubble who={p} text={t.partner} reaction={t.myReaction} />
             </>
           )}
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
-            {REACTIONS.map((e) => (
-              <Pressable key={e} accessibilityRole="button" onPress={async () => { track('react', { e }); setState(await react(e)); }}
-                style={{ padding: 8, borderRadius: 999, backgroundColor: t.myReaction === e ? colors.accentSoft : 'transparent' }}>
-                <T style={{ fontSize: 24 }}>{e}</T>
-              </Pressable>
-            ))}
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+            {REACTIONS.map(({ e, icon, label }) => {
+              const on = t.myReaction === e;
+              return (
+                <Pressable key={e} accessibilityRole="button" accessibilityLabel={label} onPress={async () => { track('react', { e }); setState(await react(e)); }}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: on ? colors.accent : colors.hair, backgroundColor: on ? colors.accentSoft : 'transparent' }}>
+                  <Icon name={icon} size={20} color={on ? colors.accent : colors.muted} fill={on && icon === 'heart' ? colors.accent : undefined} />
+                </Pressable>
+              );
+            })}
           </View>
           <DoorTeaser d={doorOfTheDay(s)} s={s} />
-          <Muted style={{ textAlign: 'center' }}>Amanhã tem pergunta nova 💛</Muted>
+          <Muted style={{ textAlign: 'center' }}>Amanhã tem pergunta nova.</Muted>
         </>
       )}
     </Card>
@@ -186,8 +201,8 @@ function Options({ options, value, onPick }: { options: string[]; value: number 
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map((o, i) => (
         <Pressable key={o} accessibilityRole="radio" onPress={() => onPick(i)}
-          style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: value === i ? colors.sun : colors.line, backgroundColor: value === i ? colors.sun : colors.surface }}>
-          <T style={{ color: value === i ? colors.accentInk : colors.text, fontSize: 15, fontWeight: value === i ? '700' : '400' }}>{o}</T>
+          style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: value === i ? colors.cta : colors.hair, backgroundColor: value === i ? colors.cta : 'transparent' }}>
+          <T style={{ color: value === i ? colors.ctaInk : colors.text, fontSize: 15, fontWeight: value === i ? '600' : '400' }}>{o}</T>
         </Pressable>
       ))}
     </View>
@@ -208,13 +223,13 @@ function GuessReveal({ s }: { s: State }) {
     <View style={{ gap: 10 }}>
       <Card style={{ backgroundColor: colors.me, borderColor: colors.me, gap: 4 }}>
         <T><T style={{ fontWeight: '700' }}>Você: </T>{g.options[me.me]}</T>
-        <Muted>{p} chutou: {g.options[them.guess]} {theyGot ? '✅' : '❌'}</Muted>
+        <Muted>{p} chutou: {g.options[them.guess]} · {theyGot ? 'acertou' : 'errou'}</Muted>
       </Card>
       <Card style={{ backgroundColor: colors.them, borderColor: colors.them, gap: 4 }}>
         <T><T style={{ fontWeight: '700' }}>{p}: </T>{g.options[them.me]}</T>
-        <Muted>Você chutou: {g.options[me.guess]} {iGot ? '✅' : '❌'}</Muted>
+        <Muted>Você chutou: {g.options[me.guess]} · {iGot ? 'acertou' : 'errou'}</Muted>
       </Card>
-      <H size={22} style={{ textAlign: 'center' }}>{hits === 2 ? 'Acertaram os dois! Grudados mesmo 💛' : hits === 1 ? '1 de 2. Quase lá 😅' : 'Ninguém acertou 😂 Expliquem-se!'}</H>
+      <H size={22} style={{ textAlign: 'center' }}>{hits === 2 ? 'Acertaram os dois. Grudados mesmo.' : hits === 1 ? '1 de 2. Quase lá.' : 'Ninguém acertou. Expliquem-se.'}</H>
     </View>
   );
 }
@@ -225,13 +240,13 @@ function DoorTeaser({ d, s }: { d: DoorRef; s: State }) {
   useEffect(() => { track('door_teaser', { door: d.door }); }, [d.door]);
   return (
     <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: d.door, via: 'teaser' }); openDoor(d); }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surfaceHigh, borderRadius: 16, padding: 14 }}>
-        <T style={{ fontSize: 28 }}>{d.emoji}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: 1, borderColor: colors.hair, paddingTop: 16 }}>
+        <Icon name={d.icon} size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
-          <T style={{ fontWeight: '700' }}>{d.title}</T>
+          <T style={{ fontWeight: '600' }}>{d.title}</T>
           <Muted>{d.teaser}</Muted>
         </View>
-        <T style={{ color: colors.accent, fontWeight: '800' }}>{open ? 'Abrir' : '🔒'}</T>
+        <Icon name={open ? 'chevron' : 'lock'} size={18} color={colors.muted} />
       </View>
     </Pressable>
   );
@@ -242,8 +257,8 @@ function Rescue({ s }: { s: State }) {
   const d = doorRef('rescue', s);
   return (
     <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: 'rescue', via: 'banner' }); openDoor(d); }}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: colors.accent, borderWidth: 2 }}>
-        <T style={{ fontSize: 28 }}>🧯</T>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderColor: colors.accent }}>
+        <Icon name="buoy" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '700' }}>A sequência de {s.rescue.streak} dias caiu ontem</T>
           <Muted>Dá pra salvar hoje. Amanhã já era.</Muted>
@@ -258,8 +273,9 @@ function Gifts({ s }: { s: State }) {
   if (!n || s.couple?.premium) return null;
   const until = s.couple?.giftsUntil ? new Date(s.couple.giftsUntil).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }) : '';
   return (
-    <View style={{ alignSelf: 'center', backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}>
-      <T style={{ fontWeight: '700', color: colors.accent, fontSize: 14 }}>🎁 {n} {n === 1 ? 'presente' : 'presentes'} pra usar · até {until}</T>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Icon name="gift" size={16} color={colors.accent} />
+      <T style={{ fontWeight: '600', color: colors.accent, fontSize: 14 }}>{n} {n === 1 ? 'presente' : 'presentes'} pra usar até {until}</T>
     </View>
   );
 }
@@ -270,12 +286,13 @@ function GiftBanner({ s }: { s: State }) {
   const p = s.couple?.partnerName || 'seu amor';
   return (
     <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: 'gift', via: 'banner' }); router.push({ pathname: '/paywall', params: { from: 'gift' } }); }}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surfaceHigh, borderColor: colors.gold }}>
-        <T style={{ fontSize: 28 }}>{season === 'Natal' ? '🎄' : '💘'}</T>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Icon name="gift" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
-          <T style={{ fontWeight: '700' }}>Presente de {season} pra {p}</T>
+          <T style={{ fontWeight: '600' }}>Presente de {season} pra {p}</T>
           <Muted>1 ano de Grudados com tudo liberado, no Pix.</Muted>
         </View>
+        <Icon name="chevron" size={18} color={colors.muted} />
       </Card>
     </Pressable>
   );
@@ -300,11 +317,11 @@ function Week({ s }: { s: State }) {
   }
   return (
     <Card style={{ gap: 6 }}>
-      <Muted style={{ textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, fontWeight: '700' }}>A semana de vocês</Muted>
-      <T>💬 {both} de 7 dias respondidos juntos</T>
-      {tries > 0 && <T>🎯 {hits} de {tries} chutes certos</T>}
-      {!!s.streak && <T>🔥 Sequência de {s.streak}</T>}
-      <Muted>A retrospectiva completa sai no mesversário 🎉</Muted>
+      <Over>A semana de vocês</Over>
+      <T>{both} de 7 dias respondidos juntos</T>
+      {tries > 0 && <T>{hits} de {tries} chutes certos</T>}
+      {!!s.streak && <T>Sequência de {s.streak}</T>}
+      <Muted>A retrospectiva completa sai no mesversário.</Muted>
     </Card>
   );
 }
@@ -327,7 +344,7 @@ function HeadsUp({ p }: { p: string }) {
   return (
     <View style={{ backgroundColor: colors.surfaceHigh, borderRadius: 16, padding: 14, gap: 8 }}>
       <T style={{ fontWeight: '700' }}>Quer saber na hora quando {p} responder?</T>
-      <Button kind="soft" label="Me avisa 🔔" onPress={async () => setSt(await enablePush('waiting'))} />
+      <Button kind="soft" icon="bell" label="Me avisa" onPress={async () => setSt(await enablePush('waiting'))} />
       <Pressable onPress={() => { void snoozeAsk(); setAsk(false); }}><Muted style={{ textAlign: 'center' }}>Agora não</Muted></Pressable>
     </View>
   );
@@ -345,12 +362,18 @@ export default function Home() {
   const s = state;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      {DEMO && <View style={{ backgroundColor: colors.plum, padding: 6 }}><T style={{ textAlign: 'center', color: '#FFF3EA', fontSize: 13 }}>Demonstração: sem servidor, com um par de mentirinha.</T></View>}
-      <ScrollView contentContainerStyle={{ padding: 18, gap: 16, maxWidth: 520, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+      {DEMO && <View style={{ backgroundColor: colors.plum, padding: 6, zIndex: 2 }}><T style={{ textAlign: 'center', color: '#FFF3EA', fontSize: 12.5 }}>Demonstração: sem servidor, com um par de mentirinha.</T></View>}
+      <View style={{ flex: 1 }}>
+      <Ribbon height={260} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 14, paddingBottom: 32, gap: 22, maxWidth: 520, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <H size={22} style={{ color: colors.accent }}>grudados</H>
-          <Link href="/ajustes" asChild><Pressable accessibilityRole="button" style={{ padding: 6 }}><T style={{ fontSize: 22 }}>⚙︎</T></Pressable></Link>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Mark size={22} />
+            <H size={20}>grudados</H>
+          </View>
+          <Link href="/ajustes" asChild><Pressable accessibilityRole="button" accessibilityLabel="Ajustes" style={{ padding: 6 }}><Icon name="settings" size={22} color={colors.text} /></Pressable></Link>
         </View>
+        <View style={{ height: 96 }} />
         <Counter s={s} />
         <Gifts s={s} />
         {!s.couple!.paired && <Invite s={s} />}
@@ -358,26 +381,15 @@ export default function Home() {
         <Today s={s} />
         <Week s={s} />
         <GiftBanner s={s} />
-        <Pressable onPress={() => openDoor(doorRef('spicy', s))} accessibilityRole="button">
-          <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#2A0E36', borderColor: '#55286A' }, { backgroundImage: 'linear-gradient(135deg, #2A0E36 0%, #55286A 100%)' } as object]}>
-            <T style={{ fontSize: 28 }}>🔥</T>
-            <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '700', color: '#FFF3EA' }}>Modo Picante</T>
-              <Muted style={{ color: '#CDB3D6' }}>{s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? `Esperando ${s.couple!.partnerName || 'seu amor'} topar` : 'Só abre se os dois toparem.'}</Muted>
-            </View>
-            <T style={{ color: '#FFB347', fontWeight: '700', fontSize: 13 }}>18+</T>
-          </Card>
-        </Pressable>
-        <Pressable onPress={() => void shareWallpaper(s)} accessibilityRole="button">
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <T style={{ fontSize: 28 }}>📱</T>
-            <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '700' }}>Papel de parede de hoje</T>
-              <Muted>Os dias juntos de vocês na tela de bloqueio.</Muted>
-            </View>
-          </Card>
-        </Pressable>
+        <View style={{ gap: 4 }}>
+          <Over>Pra vocês</Over>
+          <Row icon="flame" title="Modo Picante" tag="18+"
+            detail={s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? `Esperando ${s.couple!.partnerName || 'seu amor'} topar` : 'Só abre se os dois toparem.'}
+            onPress={() => openDoor(doorRef('spicy', s))} />
+          <Row icon="phone" title="Papel de parede de hoje" detail="Os dias juntos de vocês na tela de bloqueio." onPress={() => void shareWallpaper(s)} last />
+        </View>
       </ScrollView>
+      </View>
       <TabBar />
     </SafeAreaView>
   );

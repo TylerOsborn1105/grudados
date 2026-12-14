@@ -99,9 +99,9 @@ export const SPICY: string[] = [
 
 /** Heat levels: Faísca 0-29, Brasa 30-59, Fogo 60-89. */
 export const SPICY_LEVELS = [
-  { id: 'faisca', title: 'Faísca', emoji: '✨', from: 0, to: 30 },
-  { id: 'brasa', title: 'Brasa', emoji: '🔥', from: 30, to: 60 },
-  { id: 'fogo', title: 'Fogo', emoji: '🌶️', from: 60, to: 90 },
+  { id: 'faisca', title: 'Faísca', from: 0, to: 30 },
+  { id: 'brasa', title: 'Brasa', from: 30, to: 60 },
+  { id: 'fogo', title: 'Fogo', from: 60, to: 90 },
 ];
 
 /** Spicy mode: the first card of each level is free, the rest open for the night. */

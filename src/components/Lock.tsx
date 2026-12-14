@@ -8,7 +8,7 @@ import { nudge } from '@/lib/webpush';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { colors } from '@/theme';
-import { Button, Card, H, Muted, T } from './ui';
+import { Button, Card, H, Icon, Muted } from './ui';
 
 /**
  * A closed door. Whoever started the couple sees the R$4,90 offer; the partner never gets pushed to pay:
@@ -53,17 +53,19 @@ export function Lock({ s, d }: { s: State; d: DoorRef }) {
 
   const starter = c.starterName || 'seu amor';
   return (
-    <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
-      <T style={{ fontSize: 36 }}>{d.emoji}</T>
+    <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 28 }}>
+      <View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: colors.hair, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={d.icon} size={24} color={colors.accent} />
+      </View>
       <H size={24} style={{ textAlign: 'center' }}>{d.title}</H>
       <Muted style={{ textAlign: 'center' }}>{d.teaser}</Muted>
       <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 6 }}>
-        {gifts > 0 && <Button label={`Usar 1 presente 🎁 (${gifts === 1 ? 'resta 1' : `restam ${gifts}`})`} busy={busy} onPress={useGift} />}
+        {gifts > 0 && <Button icon="gift" label={`Usar 1 presente (${gifts === 1 ? 'resta 1' : `restam ${gifts}`})`} busy={busy} onPress={useGift} />}
         {c.iStarted ? (
-          <Button kind={gifts > 0 ? 'ghost' : 'primary'} label={`Abrir · ${d.price}`} onPress={buy} />
+          <Button kind={gifts > 0 ? 'ghost' : 'primary'} icon="lock" label={`Abrir · ${d.price}`} onPress={buy} />
         ) : (
           <>
-            <Button kind={gifts > 0 ? 'ghost' : 'wa'} label={`Pedir pra ${starter} 💌`} onPress={ask} />
+            <Button kind={gifts > 0 ? 'ghost' : 'wa'} label={`Pedir pra ${starter}`} onPress={ask} />
             <Button kind="ghost" label={`Eu mesmo(a) abro · ${d.price}`} onPress={buy} />
           </>
         )}

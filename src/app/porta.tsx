@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Lock } from '@/components/Lock';
-import { Button, Card, Chip, H, Muted, T } from '@/components/ui';
+import { Button, Card, Chip, H, Icon, Muted, Over, T } from '@/components/ui';
 import { answerText, questionFor } from '@/content/day';
 import { DEEPER, MILESTONE_QS, SPICY, SPICY_FREE, SPICY_LEVELS } from '@/content/doors';
 import { history, setSpicy, type HistoryDay, type State } from '@/lib/api';
@@ -41,10 +41,10 @@ function Spicy({ s }: { s: State }) {
   if (!me) {
     return (
       <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
-        <T style={{ fontSize: 40 }}>🔥</T>
+        <Icon name="flame" size={32} color={colors.accent} />
         <H size={26} style={{ textAlign: 'center' }}>Modo Picante</H>
         <Muted style={{ textAlign: 'center' }}>Perguntas pra provocar, relembrar e esquentar. A gente começa o flerte; o resto é com vocês. Só abre quando os dois toparem.</Muted>
-        <Button label="Eu topo 🔥" onPress={async () => { setState(await setSpicy(true)); nudge('spicy'); }} style={{ alignSelf: 'stretch' }} />
+        <Button label="Eu topo" onPress={async () => { setState(await setSpicy(true)); nudge('spicy'); }} style={{ alignSelf: 'stretch' }} />
         <Muted style={{ fontSize: 12 }}>Só para maiores de 18. Dá pra desligar quando quiser.</Muted>
       </Card>
     );
@@ -53,7 +53,7 @@ function Spicy({ s }: { s: State }) {
     const link = typeof window !== 'undefined' ? `${window.location.origin}/?door=spicy` : '';
     return (
       <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
-        <T style={{ fontSize: 40 }}>⏳🔥</T>
+        <Icon name="hourglass" size={30} color={colors.accent} />
         <H size={24} style={{ textAlign: 'center' }}>Você topou. Falta {p}.</H>
         <Muted style={{ textAlign: 'center' }}>O Modo Picante abre quando {p} topar também.</Muted>
         <Button kind="wa" label={`Chamar ${p}`} onPress={() => { track('spicy_invite'); openWhatsApp(`Ativei o Modo Picante no Grudados 🔥 Só abre quando você topar também 👀 ${link}`, 'spicy'); }} style={{ alignSelf: 'stretch' }} />
@@ -70,7 +70,7 @@ function SpicyLevels({ s }: { s: State }) {
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {SPICY_LEVELS.map((l, i) => <Chip key={l.id} label={`${l.emoji} ${l.title}`} active={i === lv} onPress={() => { track('spicy_level', { level: l.id }); setLv(i); }} />)}
+        {SPICY_LEVELS.map((l, i) => <Chip key={l.id} label={l.title} active={i === lv} onPress={() => { track('spicy_level', { level: l.id }); setLv(i); }} />)}
       </View>
       <Cards key={L.id} cards={SPICY.slice(L.from, L.to)} free={SPICY_FREE} open={isOpen(s, 'spicy', d.key)} lock={<Lock s={s} d={d} />} />
     </View>
@@ -97,7 +97,7 @@ function Recap({ s, monthKey }: { s: State; monthKey: string }) {
         <T style={{ fontSize: 44, fontWeight: '800', color: colors.accent }}>{both.length}</T>
         <T style={{ fontWeight: '700' }}>{both.length === 1 ? 'pergunta respondida juntos' : 'perguntas respondidas juntos'}</T>
         {top && <Muted>Reação do mês: {top}</Muted>}
-        {!!s.streak && <Muted>Sequência atual: 🔥 {s.streak}</Muted>}
+        {!!s.streak && <Muted>Sequência atual: {s.streak} dias</Muted>}
       </Card>
       {(loved.length ? loved : both.slice(0, 3)).map((d) => (
         <Card key={d.day} style={{ gap: 8 }}>
@@ -146,7 +146,7 @@ export default function Porta() {
       <View style={{ gap: 12 }}>
         <Card style={{ alignItems: 'center' }}>
           <T style={{ fontSize: 44, fontWeight: '800', color: colors.accent }}>{(daysSince(s.couple!.startedOn) ?? Number(d.key)).toLocaleString('pt-BR')}</T>
-          <T style={{ fontWeight: '700' }}>dias juntos 🏆</T>
+          <Over>dias juntos</Over>
         </Card>
         {MILESTONE_QS.map((q) => <Card key={q}><H size={22}>{q}</H></Card>)}
       </View>
@@ -154,7 +154,7 @@ export default function Porta() {
   } else if (id === 'rescue') {
     body = (
       <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 26 }}>
-        <T style={{ fontSize: 44 }}>🔥</T>
+        <Icon name="buoy" size={34} color={colors.accent} />
         <H size={26} style={{ textAlign: 'center' }}>Sequência salva: {s.streak} {s.streak === 1 ? 'dia' : 'dias'}</H>
         <Button label="Voltar pra pergunta de hoje" onPress={() => router.replace('/')} style={{ alignSelf: 'stretch' }} />
       </Card>
@@ -162,7 +162,7 @@ export default function Porta() {
   } else {
     body = (
       <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 26 }}>
-        <H size={24} style={{ textAlign: 'center' }}>Modo encontro liberado hoje 🕯️</H>
+        <H size={24} style={{ textAlign: 'center' }}>Modo encontro liberado hoje</H>
         <Button label="Abrir os baralhos" onPress={() => router.replace('/encontro')} style={{ alignSelf: 'stretch' }} />
       </Card>
     );
@@ -170,8 +170,8 @@ export default function Porta() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
-      {open && id !== 'spicy' && <H size={26}>{d.emoji} {d.title}</H>}
-      {id === 'spicy' && s.me?.spicy && s.couple!.partnerSpicy && <H size={26}>🔥 Modo Picante</H>}
+      {open && id !== 'spicy' && <View style={{ gap: 6 }}><Icon name={d.icon} size={24} color={colors.accent} /><H size={28}>{d.title}</H></View>}
+      {id === 'spicy' && s.me?.spicy && s.couple!.partnerSpicy && <View style={{ gap: 6 }}><Over>18+</Over><H size={28}>Modo Picante</H></View>}
       {body}
     </ScrollView>
   );

@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Chip, H, Mark, Muted, T } from '@/components/ui';
+import { Button, Chip, H, Icon, Mark, Muted, Over, T } from '@/components/ui';
 import { createCouple, type CoupleStatus } from '@/lib/api';
-import { daysSince, monthsLabel, nextMesversario, parseBR } from '@/lib/dates';
+import { daysSince, monthsLabel, nextMesversario, parseBR, yearsSince } from '@/lib/dates';
 import { useApp } from '@/lib/state';
 import { creatorRef, track } from '@/lib/track';
 import { colors } from '@/theme';
@@ -37,6 +37,10 @@ export default function Comecar() {
   const [status, setStatus] = useState<CoupleStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const iso = parseBR(date);
+  // A typo (or a birthday) shows up as "14.727 dias juntos": over 25 years asks for a second look.
+  const [sure, setSure] = useState(false);
+  const years = yearsSince(iso);
+  const odd = years !== null && years > 25 && !sure;
 
   const next = () => {
     track('onboarding_step', { step });
@@ -62,7 +66,10 @@ export default function Comecar() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {step > 0 && step < 5 && (
-          <Pressable onPress={() => setStep(step - 1)} accessibilityRole="button"><Muted>← Voltar</Muted></Pressable>
+          <Pressable onPress={() => setStep(step - 1)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="chevron" size={18} color={colors.muted} /></View>
+            <Muted>Voltar</Muted>
+          </Pressable>
         )}
 
         {step === 0 && (
@@ -73,8 +80,8 @@ export default function Comecar() {
               Cada um responde no seu celular. A resposta do seu amor só aparece quando você responde a sua.
             </T>
             <Pressable onPress={() => setAge(!age)} accessibilityRole="checkbox" style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.accent, backgroundColor: age ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                {age && <T style={{ color: '#fff', fontWeight: '900', lineHeight: 20 }}>✓</T>}
+              <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: age ? colors.cta : colors.muted, backgroundColor: age ? colors.cta : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                {age && <Icon name="check" size={15} color={colors.ctaInk} stroke={2.5} />}
               </View>
               <Muted style={{ flex: 1 }}>Tenho 18 anos ou mais e aceito participar do teste fechado do Grudados.</Muted>
             </Pressable>
@@ -104,9 +111,16 @@ export default function Comecar() {
         {step === 3 && (
           <View style={{ gap: 14 }}>
             <H>Desde quando vocês estão juntos?</H>
-            <TextInput autoFocus value={date} onChangeText={(t) => setDate(maskDate(t))} placeholder="DD/MM/AAAA" keyboardType="number-pad" style={input} />
+            <TextInput autoFocus value={date} onChangeText={(t) => { setDate(maskDate(t)); setSure(false); }} placeholder="DD/MM/AAAA" keyboardType="number-pad" style={input} />
             {date.length === 10 && !iso && <T style={{ color: colors.danger }}>Essa data não existe (ou ainda não chegou).</T>}
-            <Button label="Continuar" disabled={!iso} onPress={next} />
+            {odd ? (
+              <View style={{ gap: 10 }}>
+                <T>Isso dá <T style={{ fontWeight: '700' }}>{years} anos</T> juntos. É a data em que vocês começaram (não a de nascimento)?</T>
+                <Button label={`Sim, ${years} anos juntos`} kind="ghost" onPress={() => { setSure(true); next(); }} />
+              </View>
+            ) : (
+              <Button label="Continuar" disabled={!iso} onPress={next} />
+            )}
             <Pressable onPress={() => { setDate(''); next(); }}><Muted style={{ textAlign: 'center' }}>Prefiro não dizer</Muted></Pressable>
           </View>
         )}
@@ -126,11 +140,11 @@ export default function Comecar() {
             {days !== null ? (
               <>
                 <Muted>{name.trim()} & {partner.trim()}</Muted>
-                <T style={{ fontSize: 64, lineHeight: 70, fontWeight: '800', color: colors.accent }}>{days.toLocaleString('pt-BR')}</T>
-                <H size={26} style={{ textAlign: 'center' }}>dias juntos</H>
+                <H size={80} style={{ letterSpacing: -2 }}>{days.toLocaleString('pt-BR')}</H>
+                <Over style={{ color: colors.text }}>dias juntos</Over>
                 {mes && (
                   <T style={{ textAlign: 'center', color: colors.muted, fontSize: 17 }}>
-                    {mes.inDays === 0 ? `Hoje é mesversário de ${monthsLabel(mes.months)}! 🎉` : `O mesversário de ${monthsLabel(mes.months)} é daqui a ${mes.inDays} ${mes.inDays === 1 ? 'dia' : 'dias'}.`}
+                    {mes.inDays === 0 ? `Hoje é mesversário de ${monthsLabel(mes.months)}.` : `O mesversário de ${monthsLabel(mes.months)} é daqui a ${mes.inDays} ${mes.inDays === 1 ? 'dia' : 'dias'}.`}
                   </T>
                 )}
               </>

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, H, Mark, Muted, T } from '@/components/ui';
+import { Button, Card, H, Icon, Mark, Muted, Over, Ribbon, T, type IconName } from '@/components/ui';
 import { isError, tapPremium, unlock, welcomeGifts } from '@/lib/api';
 import { door as doorRef, type DoorId } from '@/lib/doors';
 import { inviteLink, openWhatsApp } from '@/lib/share';
@@ -23,12 +23,12 @@ const PLANS: Plan[] = [
 const GIFT: Plan = { id: 'presente_ano', title: '1 ano de presente', price: 'R$ 59,90', note: 'No Pix. A gente avisa no WhatsApp de um jeito bonito.', badge: 'Presente' };
 const OFFER: Plan = { id: 'oferta', title: 'Anual com desconto', price: 'R$ 39,90 no 1º ano', note: 'Só agora, só uma vez' };
 
-const PERKS = [
-  ['🔥', 'Modo Picante liberado', 'Toda noite, quando os dois toparem.'],
-  ['🕯️', 'Modo encontro completo', 'Todas as perguntas pra noite de vocês, sem limite.'],
-  ['✨', 'Baralhos novos todo mês', 'Sonhos, planos, à distância, e muito mais.'],
-  ['🎉', 'Retrospectiva do mesversário', 'Um resumo do mês de vocês, escrito a partir das respostas.'],
-  ['💛', 'Um paga, os dois usam', 'Vale pro casal, nos dois celulares.'],
+const PERKS: [IconName, string, string][] = [
+  ['flame', 'Modo Picante liberado', 'Toda noite, quando os dois toparem.'],
+  ['wine', 'Modo encontro completo', 'Todas as perguntas pra noite de vocês, sem limite.'],
+  ['sparkles', 'Baralhos novos todo mês', 'Sonhos, planos, à distância, e muito mais.'],
+  ['calendar', 'Retrospectiva do mesversário', 'Um resumo do mês de vocês, escrito a partir das respostas.'],
+  ['together', 'Um paga, os dois usam', 'Vale pro casal, nos dois celulares.'],
 ];
 
 export default function Paywall() {
@@ -85,26 +85,28 @@ export default function Paywall() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Ribbon height={240} />
       <ScrollView contentContainerStyle={{ padding: 22, gap: 16, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         {mode === 'plans' && (
           <Pressable onPress={close} disabled={!canClose} accessibilityRole="button" accessibilityLabel="Fechar" style={{ alignSelf: 'flex-end', padding: 6, opacity: canClose ? 1 : 0 }}>
-            <T style={{ fontSize: 22, color: colors.muted }}>✕</T>
+            <Icon name="x" size={22} color={colors.text} />
           </Pressable>
         )}
 
         {mode === 'plans' && (
           <>
-            <Mark size={40} />
-            <H size={30}>
-              {gifting ? `Dê o Grudados de presente pra ${partner} 🎁` : single ? `${single.emoji} ${single.title}` : `Grudados Premium pra você e ${partner}`}
+            <View style={{ height: 56 }} />
+            <Over>{gifting ? 'Presente' : single ? 'Só esta vez' : 'Grudados Premium'}</Over>
+            <H size={32}>
+              {gifting ? `Dê o Grudados de presente pra ${partner}` : single ? single.title : `Tudo liberado pra você e ${partner}`}
             </H>
             {single && <Muted>{single.teaser}</Muted>}
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: 14, marginVertical: 6 }}>
               {PERKS.map(([e, t, d]) => (
-                <View key={t} style={{ flexDirection: 'row', gap: 12 }}>
-                  <T style={{ fontSize: 22 }}>{e}</T>
+                <View key={t} style={{ flexDirection: 'row', gap: 14 }}>
+                  <View style={{ paddingTop: 2 }}><Icon name={e} size={20} color={colors.accent} /></View>
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontWeight: '700' }}>{t}</T>
+                    <T style={{ fontWeight: '600' }}>{t}</T>
                     <Muted>{d}</Muted>
                   </View>
                 </View>
@@ -115,17 +117,16 @@ export default function Paywall() {
                 const on = pick === p.id;
                 return (
                   <Pressable key={p.id} onPress={() => setPick(p.id)} accessibilityRole="radio">
-                    <Card style={{ borderWidth: 2, borderColor: on ? colors.accent : colors.line, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                      <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.accent : colors.line, alignItems: 'center', justifyContent: 'center' }}>
-                        {on && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />}
+                    <Card style={{ borderWidth: on ? 2 : 1, borderColor: on ? colors.cta : colors.hair, padding: on ? 15 : 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 6 : 1.5, borderColor: on ? colors.cta : colors.muted }}>
                       </View>
                       <View style={{ flex: 1 }}>
-                        <T style={{ fontWeight: '700' }}>{p.title}</T>
+                        <T style={{ fontWeight: '600' }}>{p.title}</T>
                         <Muted style={{ fontSize: 13 }}>{p.note}</Muted>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
-                        {p.badge && <T style={{ fontSize: 11, color: colors.gold, fontWeight: '800' }}>{p.badge.toUpperCase()}</T>}
-                        <T style={{ fontWeight: '800' }}>{p.price}</T>
+                        {p.badge && <T style={{ fontSize: 10.5, color: colors.accent, fontWeight: '700', letterSpacing: 1 }}>{p.badge.toUpperCase()}</T>}
+                        <T style={{ fontWeight: '700' }}>{p.price}</T>
                       </View>
                     </Card>
                   </Pressable>
@@ -139,16 +140,22 @@ export default function Paywall() {
 
         {mode === 'gifts' && (
           <View style={{ gap: 16, paddingTop: 30 }}>
-            <T style={{ fontSize: 52, textAlign: 'center' }}>🎁🎁🎁</T>
+            <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 10 }}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={{ width: 56, height: 56, borderRadius: 16, borderWidth: 1, borderColor: colors.hair, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="gift" size={26} color={colors.accent} />
+                </View>
+              ))}
+            </View>
             <H size={30} style={{ textAlign: 'center' }}>3 presentes pra vocês começarem</H>
             <T style={{ textAlign: 'center', fontSize: 17, color: colors.muted }}>
               Usem pra abrir o que quiserem: uma noite no Modo Picante, ir mais fundo numa pergunta, salvar a sequência. Valem até {giftUntil}.
             </T>
-            <Button label="Oba! Bora" onPress={leave} />
+            <Button label="Começar" onPress={leave} />
             <Pressable onPress={() => buy(OFFER.id)} accessibilityRole="button">
-              <Card style={{ alignItems: 'center', gap: 4, borderColor: colors.accent, borderWidth: 1 }}>
+              <Card style={{ alignItems: 'center', gap: 4 }}>
                 <Muted>Ou o Premium inteiro, só agora:</Muted>
-                <T style={{ fontWeight: '800' }}><T style={{ textDecorationLine: 'line-through', color: colors.muted, fontWeight: '400' }}>R$ 59,90</T>  R$ 39,90 no 1º ano</T>
+                <T style={{ fontWeight: '700' }}><T style={{ textDecorationLine: 'line-through', color: colors.muted, fontWeight: '400' }}>R$ 59,90</T>  R$ 39,90 no 1º ano</T>
               </Card>
             </Pressable>
           </View>
@@ -156,7 +163,7 @@ export default function Paywall() {
 
         {mode === 'done' && (
           <View style={{ gap: 16, paddingTop: 40, alignItems: 'center' }}>
-            <T style={{ fontSize: 48 }}>{gifting ? '🎁' : '💛'}</T>
+            {gifting ? <Icon name="gift" size={44} color={colors.accent} /> : <Mark size={48} />}
             <H size={30} style={{ textAlign: 'center' }}>{gifting ? `Presente pronto pra ${partner}!` : single ? 'Liberado pros dois!' : 'Premium liberado pros dois!'}</H>
             <T style={{ textAlign: 'center', fontSize: 17, color: colors.muted }}>
               Como vocês estão no teste fechado do Grudados, não cobramos nada: é presente nosso. Obrigado por topar!

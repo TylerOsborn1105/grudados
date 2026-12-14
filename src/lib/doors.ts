@@ -1,3 +1,5 @@
+import type { IconName } from '@/components/Icon';
+
 import { router } from 'expo-router';
 import { MILESTONES } from '@/content/doors';
 import type { State } from './api';
@@ -7,7 +9,7 @@ import { daysSince, monthsLabel } from './dates';
 // opens with a welcome gift, or comes with Premium.
 
 export type DoorId = 'spicy' | 'deeper' | 'recap' | 'milestone' | 'rescue' | 'deck';
-export type DoorRef = { door: DoorId; key: string; emoji: string; title: string; teaser: string; price: string };
+export type DoorRef = { door: DoorId; key: string; icon: IconName; title: string; teaser: string; price: string };
 
 export const PRICE = 'R$ 4,90';
 
@@ -50,21 +52,21 @@ export function door(door: DoorId, s: State, key?: string): DoorRef {
   const day = dayOf(s);
   switch (door) {
     case 'spicy':
-      return { door, key: key ?? day, emoji: '🔥', title: 'Modo Picante', teaser: `Perguntas pra esquentar a noite com ${p}. Só abre se os dois toparem.`, price: `${PRICE} esta noite` };
+      return { door, key: key ?? day, icon: 'flame', title: 'Modo Picante', teaser: `Perguntas pra esquentar a noite com ${p}. Só abre se os dois toparem.`, price: `${PRICE} esta noite` };
     case 'deeper':
-      return { door, key: key ?? day, emoji: '🌊', title: 'Ir mais fundo', teaser: 'Mais 3 perguntas sobre a resposta de hoje, pra conversar com calma.', price: `${PRICE} hoje` };
+      return { door, key: key ?? day, icon: 'waves', title: 'Ir mais fundo', teaser: 'Mais 3 perguntas sobre a resposta de hoje, pra conversar com calma.', price: `${PRICE} hoje` };
     case 'recap': {
       const m = recentMesversario(s);
-      return { door, key: key ?? m?.key ?? day.slice(0, 7), emoji: '🎉', title: m ? `Retrospectiva de ${monthsLabel(m.months)}` : 'Retrospectiva do mês', teaser: 'O mês de vocês, a partir das respostas dos dois.', price: PRICE };
+      return { door, key: key ?? m?.key ?? day.slice(0, 7), icon: 'calendar', title: m ? `Retrospectiva de ${monthsLabel(m.months)}` : 'Retrospectiva do mês', teaser: 'O mês de vocês, a partir das respostas dos dois.', price: PRICE };
     }
     case 'milestone': {
       const m = key ? Number(key) : recentMilestone(s) ?? 100;
-      return { door, key: String(m), emoji: '🏆', title: `${m.toLocaleString('pt-BR')} dias juntos`, teaser: 'Um marco desses merece perguntas especiais.', price: PRICE };
+      return { door, key: String(m), icon: 'trophy', title: `${m.toLocaleString('pt-BR')} dias juntos`, teaser: 'Um marco desses merece perguntas especiais.', price: PRICE };
     }
     case 'rescue':
-      return { door, key: key ?? s.rescue?.day ?? day, emoji: '🧯', title: `Salvar a sequência de ${s.rescue?.streak ?? ''} dias`, teaser: 'Ontem passou batido. Dá pra recuperar a sequência de vocês.', price: PRICE };
+      return { door, key: key ?? s.rescue?.day ?? day, icon: 'buoy', title: `Salvar a sequência de ${s.rescue?.streak ?? ''} dias`, teaser: 'Ontem passou batido. Dá pra recuperar a sequência de vocês.', price: PRICE };
     case 'deck':
-      return { door, key: key ?? day, emoji: '🕯️', title: 'Modo encontro liberado', teaser: 'Todos os baralhos, a noite inteira.', price: `${PRICE} esta noite` };
+      return { door, key: key ?? day, icon: 'wine', title: 'Modo encontro liberado', teaser: 'Todos os baralhos, a noite inteira.', price: `${PRICE} esta noite` };
   }
 }
 

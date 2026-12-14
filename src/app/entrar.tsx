@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, H, Mark, Muted, T } from '@/components/ui';
+import { Button, Card, H, Icon, Mark, Muted, T } from '@/components/ui';
 import { isError, joinCouple, peek, type Peek } from '@/lib/api';
 import { useApp } from '@/lib/state';
 import { clearJoinCode, track } from '@/lib/track';
@@ -10,7 +10,7 @@ import { colors } from '@/theme';
 
 const ERR: Record<string, string> = {
   not_found: 'Esse convite não existe mais. Peça um link novo pro seu amor.',
-  full: 'Esse casal já está completo. 👀',
+  full: 'Esse casal já está completo.',
   already_paired: 'Você já está num casal aqui. Desfaça em Ajustes para entrar neste.',
 };
 
@@ -69,21 +69,24 @@ export default function Entrar() {
           </>
         ) : (
           <>
-            <H size={34}>{inviter} te chamou pro Grudados 💛</H>
+            <H size={34}>{inviter} te chamou pro Grudados</H>
             <T style={{ fontSize: 18, color: colors.muted }}>
               Uma pergunta por dia pra vocês dois. Cada um responde no seu celular, e a resposta do outro só aparece quando você responde a sua.
             </T>
             {who?.answered && (
-              <Card style={{ backgroundColor: colors.accentSoft, borderColor: colors.accentSoft }}>
-                <T style={{ fontWeight: '700' }}>🔒 {inviter} já respondeu a pergunta de hoje.</T>
+              <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <Icon name="lock" size={20} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                <T style={{ fontWeight: '600' }}>{inviter} já respondeu a pergunta de hoje.</T>
                 <Muted>Responda a sua para ver a resposta.</Muted>
+                </View>
               </Card>
             )}
             <TextInput value={name} onChangeText={setName} placeholder="Seu nome ou apelido" maxLength={24}
               style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 18, color: colors.text }} />
             <Pressable onPress={() => setAge(!age)} accessibilityRole="checkbox" style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.accent, backgroundColor: age ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                {age && <T style={{ color: '#fff', fontWeight: '900', lineHeight: 20 }}>✓</T>}
+              <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: age ? colors.cta : colors.muted, backgroundColor: age ? colors.cta : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                {age && <Icon name="check" size={15} color={colors.ctaInk} stroke={2.5} />}
               </View>
               <Muted style={{ flex: 1 }}>Tenho 18 anos ou mais e aceito participar do teste fechado do Grudados.</Muted>
             </Pressable>

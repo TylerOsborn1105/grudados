@@ -46,6 +46,12 @@ export function parseBR(s: string): string | null {
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+/** Whole years from an ISO date to today. */
+export function yearsSince(iso: string | null): number | null {
+  const d = daysSince(iso);
+  return d === null ? null : Math.floor(d / 365.25);
+}
+
 export function monthsLabel(n: number) {
   if (n % 12 === 0) return n === 12 ? '1 ano' : `${n / 12} anos`;
   return n === 1 ? '1 mês' : `${n} meses`;

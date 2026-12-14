@@ -63,7 +63,7 @@ export async function makeWallpaper(s: State): Promise<Blob | null> {
   ctx.fillText(`${s.me?.name ?? ''} & ${s.couple.partnerName ?? ''}`, W / 2, 1720);
   if (s.streak) {
     ctx.font = 'bold 60px "DM Sans", system-ui, sans-serif';
-    ctx.fillText(`🔥 ${s.streak} ${s.streak === 1 ? 'dia' : 'dias'} seguidos`, W / 2, 1830);
+    ctx.fillText(`${s.streak} ${s.streak === 1 ? 'dia' : 'dias'} seguidos`, W / 2, 1830);
   }
   if (s.today) {
     ctx.font = 'italic 54px Georgia, serif';
