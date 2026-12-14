@@ -9,6 +9,7 @@ import { answer, history, isError, react, type HistoryDay, type State } from '@/
 import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, type DoorRef } from '@/lib/doors';
 import { daysSince, monthsLabel, nextMesversario } from '@/lib/dates';
 import { DEMO, demo } from '@/lib/demo';
+import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
 import { inviteLink, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
 import { takePendingDoor, track } from '@/lib/track';
@@ -59,7 +60,7 @@ function Header({ s }: { s: State }) {
         <T style={{ fontWeight: '700', fontSize: 16 }} numberOfLines={1}>{s.me?.name}{c.partnerName ? ` & ${c.partnerName}` : ''}</T>
         {!!line && <T style={{ fontSize: 13.5, lineHeight: 18, color: colors.text, opacity: 0.75 }} numberOfLines={1}>{line}</T>}
       </View>
-      <Link href="/ajustes" asChild><Pressable accessibilityRole="button" accessibilityLabel="Ajustes" style={{ padding: 6 }}><Icon name="settings" size={22} color={colors.text} /></Pressable></Link>
+      <Link href="/ajustes" asChild><Pressable accessibilityRole="button" accessibilityLabel="Ajustes" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="settings" size={22} color={colors.text} /></Pressable></Link>
     </View>
   );
 }
@@ -338,6 +339,30 @@ function Week({ s }: { s: State }) {
   );
 }
 
+/** Android first: once they've answered, offer the home-screen app (one tap where Chrome allows it). */
+function Install({ p }: { p: string }) {
+  const [mode, setMode] = useState<InstallMode>(() => installMode());
+  const [hidden, setHidden] = useState(() => typeof localStorage !== 'undefined' && localStorage.getItem('gr_install_no') === '1');
+  useEffect(() => onInstallAvailable(() => setMode(installMode())), []);
+  if (hidden || !mode || mode === 'ios') return null;
+  const no = () => { try { localStorage.setItem('gr_install_no', '1'); } catch { /* ignore */ } setHidden(true); };
+  return (
+    <Card style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <Icon name="phone" size={22} color={colors.accent} />
+        <View style={{ flex: 1 }}>
+          <T style={{ fontWeight: '600' }}>Grudados na tela inicial</T>
+          <Muted>Abre como app e avisa quando {p} responder.</Muted>
+        </View>
+      </View>
+      {mode === 'prompt' && <Button label="Instalar" onPress={async () => { track('install_tap'); if (await promptInstall()) { track('install_ok'); setHidden(true); } }} />}
+      {mode === 'android' && <Muted>No Chrome, toque em ⋮ (canto de cima) e depois em “Instalar app” ou “Adicionar à tela inicial”.</Muted>}
+      {mode === 'inapp' && <Muted>Você abriu pelo Instagram ou TikTok. Toque em ⋯ e escolha “Abrir no navegador” pra instalar.</Muted>}
+      <Pressable onPress={no} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Muted style={{ textAlign: 'center' }}>Agora não</Muted></Pressable>
+    </Card>
+  );
+}
+
 /** "Me avisa quando responder": web push, the stand-in for a widget. iPhone needs the home-screen app first. */
 function HeadsUp({ p }: { p: string }) {
   const [st, setSt] = useState<PushState | null>(null);
@@ -382,6 +407,7 @@ export default function Home() {
         <View style={{ height: 18 }} />
         <FadeUp delay={120}><Today s={s} /></FadeUp>
         {!s.couple!.paired && <Invite s={s} />}
+        {!!s.today?.mine && <Install p={s.couple!.partnerName || 'seu amor'} />}
         <Gifts s={s} />
         <Rescue s={s} />
         <SunCard s={s} />

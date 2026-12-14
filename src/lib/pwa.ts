@@ -15,10 +15,10 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
     head.appendChild(el);
   };
   add('link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' });
-  add('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap' });
+  add('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Unbounded:wght@500&family=DM+Sans:wght@400;600;700&display=swap' });
   add('link', { rel: 'manifest', href: '/manifest.json' });
   const style = document.createElement('style');
-  style.textContent = '@keyframes grDrift{0%{background-position:0% 40%}100%{background-position:100% 60%}}' +
+  style.textContent = '@keyframes grDrift{0%{transform:skewY(12deg) translate3d(0,0,0)}100%{transform:skewY(12deg) translate3d(-22%,0,0)}}' +
     '@media (prefers-reduced-motion: reduce){*{animation:none!important}}';
   head.appendChild(style);
   add('link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' });

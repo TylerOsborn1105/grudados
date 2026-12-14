@@ -24,6 +24,9 @@ export const Over = ({ children, style }: { children: ReactNode; style?: StylePr
 
 const web = (o: object) => (Platform.OS === 'web' ? o : {});
 
+/** A tiny buzz on tap where the phone allows it (Android Chrome; iPhone ignores it). */
+export const tick = () => { if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(8); };
+
 export function Button({ label, onPress, kind = 'primary', busy, disabled, style, icon }: {
   label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'soft' | 'wa'; busy?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; icon?: IconName;
 }) {
@@ -32,10 +35,10 @@ export function Button({ label, onPress, kind = 'primary', busy, disabled, style
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={() => { tick(); onPress(); }}
       disabled={disabled || busy}
       style={({ pressed }) => [{
-        backgroundColor: bg, borderRadius: radius.button, paddingVertical: 15, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center',
+        minHeight: 52, backgroundColor: bg, borderRadius: radius.button, paddingVertical: 15, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center',
         flexDirection: 'row', gap: 8, opacity: disabled ? 0.35 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 1 : 0, borderColor: colors.hair,
       }, style]}
     >
@@ -55,7 +58,7 @@ export function Chip({ label, onPress, active }: { label: string; onPress: () =>
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
-        paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1,
+        minHeight: 44, justifyContent: 'center', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1,
         borderColor: active ? colors.cta : colors.hair, backgroundColor: active ? colors.cta : pressed ? colors.surfaceHigh : 'transparent',
       })}
     >
@@ -76,7 +79,7 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 export function Row({ icon, title, detail, onPress, tag, last }: { icon: IconName; title: string; detail?: string; onPress: () => void; tag?: string; last?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 15, borderBottomWidth: last ? 0 : 1, borderColor: colors.hair, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 15, borderBottomWidth: last ? 0 : 1, borderColor: colors.hair, opacity: pressed ? 0.6 : 1 })}>
       <Icon name={icon} size={20} color={colors.accent} />
       <View style={{ flex: 1, gap: 1 }}>
         <T style={{ fontWeight: '600', fontSize: 15.5 }}>{title}</T>
@@ -93,8 +96,9 @@ export function Ribbon({ height = 260 }: { height?: number }) {
   if (Platform.OS !== 'web') return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: height * 1.6, overflow: 'hidden' }}>
-      <View style={[{ position: 'absolute', top: -height * 0.75, left: 0, width: '100%', height },
-        web({ backgroundImage: ribbon(), backgroundSize: '180% 180%', animation: 'grDrift 14s ease-in-out infinite alternate', transform: 'skewY(12deg)', transformOrigin: 'top left', opacity: colors.night ? 0.92 : 1 })]} />
+      {/* Drifts with transform only (compositor, cheap on low-end Android); the band is wider than the screen so it can slide. */}
+      <View style={[{ position: 'absolute', top: -height * 0.75, left: 0, width: '135%', height },
+        web({ backgroundImage: ribbon(), animation: 'grDrift 16s ease-in-out infinite alternate', transform: 'skewY(12deg)', transformOrigin: 'top left', willChange: 'transform', opacity: colors.night ? 0.92 : 1 })]} />
     </View>
   );
 }
@@ -133,7 +137,7 @@ export function TabBar() {
         const on = path === t.href;
         return (
           <Pressable key={t.href} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { if (!on) router.navigate(t.href); }}
-            style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2 }}>
+            style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 2 }}>
             <Icon name={t.icon} size={21} color={on ? colors.text : colors.muted} stroke={on ? 2 : 1.6} />
             <T style={{ fontSize: 11.5, lineHeight: 15, fontWeight: on ? '700' : '500', color: on ? colors.text : colors.muted }}>{t.label}</T>
           </Pressable>

@@ -1,8 +1,38 @@
-import {
-  Bell, BookOpen, Check, ChevronRight, Feather, Flame, Gift, Hand, HandHeart, Heart, HeartHandshake, Hourglass, Laugh,
-  LifeBuoy, Lock, MessageCircle, Moon, PartyPopper, Plane, Settings, Smartphone, Sparkles, Sprout, Sun, Target, Trophy,
-  Wallet, Waves, Wine, X, Zap, Frown, Sunrise, CalendarHeart,
-} from 'lucide-react-native';
+// One file per icon: importing the package root pulls in all ~1,600 icons (Metro doesn't tree-shake).
+import Bell from 'lucide-react-native/icons/bell';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import Check from 'lucide-react-native/icons/check';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Feather from 'lucide-react-native/icons/feather';
+import Flame from 'lucide-react-native/icons/flame';
+import Gift from 'lucide-react-native/icons/gift';
+import Hand from 'lucide-react-native/icons/hand';
+import HandHeart from 'lucide-react-native/icons/hand-heart';
+import Heart from 'lucide-react-native/icons/heart';
+import HeartHandshake from 'lucide-react-native/icons/heart-handshake';
+import Hourglass from 'lucide-react-native/icons/hourglass';
+import Laugh from 'lucide-react-native/icons/laugh';
+import LifeBuoy from 'lucide-react-native/icons/life-buoy';
+import Lock from 'lucide-react-native/icons/lock';
+import MessageCircle from 'lucide-react-native/icons/message-circle';
+import Moon from 'lucide-react-native/icons/moon';
+import PartyPopper from 'lucide-react-native/icons/party-popper';
+import Plane from 'lucide-react-native/icons/plane';
+import Settings from 'lucide-react-native/icons/settings';
+import Smartphone from 'lucide-react-native/icons/smartphone';
+import Sparkles from 'lucide-react-native/icons/sparkles';
+import Sprout from 'lucide-react-native/icons/sprout';
+import Sun from 'lucide-react-native/icons/sun';
+import Target from 'lucide-react-native/icons/target';
+import Trophy from 'lucide-react-native/icons/trophy';
+import Wallet from 'lucide-react-native/icons/wallet';
+import Waves from 'lucide-react-native/icons/waves';
+import Wine from 'lucide-react-native/icons/wine';
+import X from 'lucide-react-native/icons/x';
+import Zap from 'lucide-react-native/icons/zap';
+import Frown from 'lucide-react-native/icons/frown';
+import Sunrise from 'lucide-react-native/icons/sunrise';
+import CalendarHeart from 'lucide-react-native/icons/calendar-heart';
 import { colors } from '@/theme';
 
 const ICONS = {
