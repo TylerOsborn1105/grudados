@@ -3,7 +3,7 @@
 //   { action: 'key' }                         -> { key } VAPID public key
 //   { action: 'subscribe', subscription, platform }
 //   { action: 'unsubscribe', endpoint }
-//   { action: 'nudge', kind: 'answered' | 'poke' | 'spicy' | 'ask', door?, key? }
+//   { action: 'nudge', kind: 'answered' | 'poke' | 'thinking' | 'spicy' | 'ask', door?, key? }
 //     The server decides who gets what: always the other member of the caller's couple
 //     ('ask' goes to whoever started the couple). Each nudge is sent once a day; pokes at most 3.
 // Cron (header x-cron-key): { action: 'run' } hourly; 20h local reminder for whoever hasn't answered yet.
@@ -99,6 +99,9 @@ async function nudge(userId: string, body: { kind?: string; door?: string; key?:
     }
     case 'poke':
       return { sent: await sendOnce(c.id, other.user_id, 'poke', day, { title: 'Grudados 👉', body: `${name} te cutucou. A pergunta de hoje tá esperando você.`, url: '/', tag: 'poke' }, 3) };
+    case 'thinking':
+      // "Pensando em você": the one-tap bid. Up to 5 a day so it stays special.
+      return { sent: await sendOnce(c.id, other.user_id, 'thinking', day, { title: name, body: `${name} tá pensando em você agora.`, url: '/?from=thinking', tag: 'thinking' }, 5) };
     case 'spicy':
       return { sent: await sendOnce(c.id, other.user_id, 'spicy', day, { title: 'Grudados 🔥', body: `${name} topou o Modo Picante. Só falta você.`, url: '/porta?door=spicy', tag: 'spicy' }) };
     case 'ask': {

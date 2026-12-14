@@ -17,6 +17,7 @@ self.addEventListener('push', (event) => {
       badge: '/icon-192.png',
       tag: data.tag || 'grudados',
       renotify: true,
+      vibrate: data.tag === 'thinking' ? [90, 70, 90, 70, 160] : [60],
       data: { url: data.url || '/' },
     }),
   ];

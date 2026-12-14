@@ -66,7 +66,7 @@ export async function shareYearStory(s: State, st: YearStats) {
   if (st.top) { ctx.font = '600 44px "DM Sans", sans-serif'; ctx.fillStyle = '#FFF3EA'; ctx.fillText(`Reação do ano: ${st.top}`, L, y); y += 90; }
   if (st.fav) {
     ctx.font = 'italic 400 40px "DM Sans", sans-serif'; ctx.fillStyle = '#CDB3D6';
-    wrap(ctx, `“${questionFor(st.fav.q)}”`, W - 2 * L).slice(0, 2).forEach((t, i) => ctx.fillText(t, L, y + i * 52));
+    wrap(ctx, `“${questionFor(st.fav.q, st.fav.day)}”`, W - 2 * L).slice(0, 2).forEach((t, i) => ctx.fillText(t, L, y + i * 52));
   }
   ctx.font = '600 36px "DM Sans", sans-serif'; ctx.fillStyle = 'rgba(255,243,234,0.6)'; ctx.fillText('grudados · uma pergunta por dia pra vocês dois', L, H - 110);
   const blob: Blob | null = await new Promise((r) => c.toBlob((b) => r(b), 'image/png'));

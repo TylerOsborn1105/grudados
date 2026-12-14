@@ -177,6 +177,30 @@ export async function demo(fn: string, args: Record<string, unknown>): Promise<u
         }
       }
       return state(db);
+    case 'gr_share': {
+      const sh = (db as unknown as { share?: Record<string, boolean> }).share ?? {};
+      const day = String(args.p_day);
+      if (args.p_on !== null && args.p_on !== undefined) {
+        sh[day] = !!args.p_on;
+        (db as unknown as { share: Record<string, boolean> }).share = sh;
+        await save(db);
+      }
+      // Demo: the partner always says yes.
+      return { me: !!sh[day], partner: true };
+    }
+    case 'gr_plans_list':
+    case 'gr_plan': {
+      const box = db as unknown as { plans?: { id: string; title: string; day: string | null; done: boolean; mine: boolean }[] };
+      const list = box.plans ?? [{ id: 'p1', title: 'Viagem pra praia', day: null, done: false, mine: false }];
+      if (fn === 'gr_plan') {
+        if (args.p_action === 'add') list.push({ id: `p${Date.now()}`, title: String(args.p_title), day: (args.p_day as string) ?? null, done: false, mine: true });
+        if (args.p_action === 'toggle') { const it = list.find((x) => x.id === args.p_id); if (it) it.done = !it.done; }
+        if (args.p_action === 'delete') { const i = list.findIndex((x) => x.id === args.p_id); if (i >= 0) list.splice(i, 1); }
+        box.plans = list;
+        await save(db);
+      }
+      return [...list].sort((a, b) => Number(a.done) - Number(b.done) || (a.day ?? '9999').localeCompare(b.day ?? '9999'));
+    }
     case 'gr_transfer_make':
       return db.couple ? { code: 'K7M2PQ9X', expires: new Date(Date.now() + 864e5).toISOString() } : { error: 'no_couple' };
     case 'gr_transfer_claim': {

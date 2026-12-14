@@ -70,6 +70,15 @@ export const photos = () => rpc<Photos>('gr_photos');
 export const setPhoto = (dataUrl: string | null) => rpc<Photos>('gr_set_photo', { p_photo: dataUrl });
 export const setStarted = (iso: string | null) => rpc<State>('gr_set_started', { p_started_on: iso });
 export const unpair = () => rpc<State>('gr_unpair');
+/** Card das respostas: my yes for posting a day's two answers; both must say yes. */
+export type ShareStatus = { me: boolean; partner: boolean };
+export const shareStatus = (day: string, on?: boolean) => rpc<ShareStatus>('gr_share', { p_day: day, p_on: on ?? null });
+/** Planos a dois. */
+export type Plan = { id: string; title: string; day: string | null; done: boolean; mine: boolean };
+export const plans = () => rpc<Plan[]>('gr_plans_list');
+export const planAdd = (title: string, day: string | null) => rpc<Plan[]>('gr_plan', { p_action: 'add', p_id: null, p_title: title, p_day: day });
+export const planToggle = (id: string) => rpc<Plan[]>('gr_plan', { p_action: 'toggle', p_id: id, p_title: null, p_day: null });
+export const planDelete = (id: string) => rpc<Plan[]>('gr_plan', { p_action: 'delete', p_id: id, p_title: null, p_day: null });
 /** "Trocar de celular": a one-time code (24h) for my seat or my partner's. */
 export const switchMake = (who: 'me' | 'partner') => rpc<{ code: string; expires: string } | ApiError>('gr_transfer_make', { p_who: who });
 export const switchClaim = (code: string) => rpc<State | ApiError>('gr_transfer_claim', { p_code: code });

@@ -33,6 +33,10 @@ import Zap from 'lucide-react-native/icons/zap';
 import Frown from 'lucide-react-native/icons/frown';
 import Sunrise from 'lucide-react-native/icons/sunrise';
 import CalendarHeart from 'lucide-react-native/icons/calendar-heart';
+import Share2 from 'lucide-react-native/icons/share-2';
+import Plus from 'lucide-react-native/icons/plus';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import Circle from 'lucide-react-native/icons/circle';
 import { colors } from '@/theme';
 
 const ICONS = {
@@ -40,7 +44,7 @@ const ICONS = {
   handheart: HandHeart, heart: Heart, together: HeartHandshake, hourglass: Hourglass, laugh: Laugh, buoy: LifeBuoy, lock: Lock,
   chat: MessageCircle, moon: Moon, party: PartyPopper, plane: Plane, settings: Settings, phone: Smartphone, sparkles: Sparkles,
   sprout: Sprout, sun: Sun, target: Target, trophy: Trophy, wallet: Wallet, waves: Waves, wine: Wine, x: X, zap: Zap, frown: Frown,
-  sunrise: Sunrise, calendar: CalendarHeart,
+  sunrise: Sunrise, calendar: CalendarHeart, share: Share2, plus: Plus, trash: Trash2, circle: Circle,
 } as const;
 
 export type IconName = keyof typeof ICONS;

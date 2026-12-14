@@ -109,9 +109,9 @@ function YearRecap({ s, year }: { s: State; year: string }) {
       {st.fav && (
         <Card style={{ gap: 8 }}>
           <Over>A resposta do ano</Over>
-          <T style={{ fontWeight: '700' }}>{questionFor(st.fav.q)}</T>
-          <T><T style={{ fontWeight: '700' }}>Você: </T>{answerText(st.fav.q, st.fav.mine)}</T>
-          <T><T style={{ fontWeight: '700' }}>{p}: </T>{answerText(st.fav.q, st.fav.partner)}</T>
+          <T style={{ fontWeight: '700' }}>{questionFor(st.fav.q, st.fav.day)}</T>
+          <T><T style={{ fontWeight: '700' }}>Você: </T>{answerText(st.fav.q, st.fav.mine, st.fav.day)}</T>
+          <T><T style={{ fontWeight: '700' }}>{p}: </T>{answerText(st.fav.q, st.fav.partner, st.fav.day)}</T>
         </Card>
       )}
       <Button icon="sparkles" label="Postar nos stories" onPress={() => void shareYearStory(s, st)} />
@@ -143,9 +143,9 @@ function Recap({ s, monthKey }: { s: State; monthKey: string }) {
       </Card>
       {(loved.length ? loved : both.slice(0, 3)).map((d) => (
         <Card key={d.day} style={{ gap: 8 }}>
-          <T style={{ fontWeight: '700' }}>{questionFor(d.q)}</T>
-          <T><T style={{ fontWeight: '700' }}>Você: </T>{answerText(d.q, d.mine)}</T>
-          <T><T style={{ fontWeight: '700' }}>{p}: </T>{answerText(d.q, d.partner)}</T>
+          <T style={{ fontWeight: '700' }}>{questionFor(d.q, d.day)}</T>
+          <T><T style={{ fontWeight: '700' }}>Você: </T>{answerText(d.q, d.mine, d.day)}</T>
+          <T><T style={{ fontWeight: '700' }}>{p}: </T>{answerText(d.q, d.partner, d.day)}</T>
         </Card>
       ))}
       {both.length === 0 && <Muted>Quando vocês responderem juntos, o mês de vocês aparece aqui.</Muted>}
@@ -175,7 +175,7 @@ export default function Porta() {
     const q = s.today?.q ?? 0;
     body = (
       <View style={{ gap: 12 }}>
-        <Muted>Sobre: {questionFor(q)}</Muted>
+        <Muted>Sobre: {questionFor(q, s.today?.day)}</Muted>
         {[0, 1, 2].map((k) => (
           <Card key={k}><H size={22}>{DEEPER[(q * 3 + k) % DEEPER.length]}</H></Card>
         ))}

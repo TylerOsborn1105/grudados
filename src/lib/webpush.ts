@@ -73,7 +73,7 @@ export async function refreshPush() {
 }
 
 /** Tells the partner's phone (the server decides who and what; each nudge goes once a day). */
-export function nudge(kind: 'answered' | 'poke' | 'spicy' | 'ask', extra: Record<string, string> = {}) {
+export function nudge(kind: 'answered' | 'poke' | 'thinking' | 'spicy' | 'ask', extra: Record<string, string> = {}) {
   if (DEMO) return;
   call({ action: 'nudge', kind, ...extra }).catch(() => {});
 }

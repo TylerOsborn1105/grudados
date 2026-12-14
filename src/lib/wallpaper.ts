@@ -68,7 +68,7 @@ export async function makeWallpaper(s: State): Promise<Blob | null> {
   if (s.today) {
     ctx.font = 'italic 54px Georgia, serif';
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    wrap(ctx, `"${questionFor(s.today.q)}"`, W - 260).slice(0, 3).forEach((l, i) => ctx.fillText(l, W / 2, 2000 + i * 70));
+    wrap(ctx, `"${questionFor(s.today.q, s.today.day)}"`, W - 260).slice(0, 3).forEach((l, i) => ctx.fillText(l, W / 2, 2000 + i * 70));
   }
   ctx.font = '40px "DM Sans", system-ui, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.55)';

@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Muted, Over, Ribbon, Row, T, TabBar, type IconName } from '@/components/ui';
-import { guessFor, isGuessDay, parseGuess } from '@/content/doors';
-import { DAILY } from '@/content/questions';
-import { answer, comebackCheck, comebackClaim, history, isError, react, type HistoryDay, type State } from '@/lib/api';
+import { guessFor, parseGuess } from '@/content/doors';
+import { answerText, isGratitudeDay, isGuessOn, questionFor } from '@/content/day';
+import { answer, comebackCheck, comebackClaim, history, isError, plans as getPlans, react, shareStatus, type HistoryDay, type Plan, type ShareStatus, type State } from '@/lib/api';
+import { shareAnswersCard } from '@/lib/answersCard';
 import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, recapYear, yearOnSale, type DoorRef } from '@/lib/doors';
 import { daysSince, monthsLabel, nextMesversario } from '@/lib/dates';
 import { DEMO, demo } from '@/lib/demo';
@@ -44,6 +45,118 @@ function Bubble({ who, text, mine, reaction }: { who: string; text: string; mine
   );
 }
 
+/** "Pensando em você": one tap sends a push that buzzes the partner's phone (5 a day). The cheapest bid there is. */
+function Thinking({ p }: { p: string }) {
+  const [sent, setSent] = useState(false);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Pensando em você: avisar ${p}`}
+      onPress={() => {
+        if (sent) return;
+        track('thinking');
+        nudge('thinking');
+        if (typeof navigator !== 'undefined') navigator.vibrate?.([30, 40, 30]);
+        setSent(true);
+        setTimeout(() => setSent(false), 2400);
+      }}
+      style={{ height: 44, paddingHorizontal: sent ? 12 : 0, minWidth: 44, borderRadius: 22, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: sent ? colors.accentSoft : 'transparent' }}>
+      <Icon name="heart" size={22} color={colors.accent} fill={sent ? colors.accent : undefined} />
+      {sent && <T style={{ fontSize: 13, fontWeight: '600', color: colors.accent }}>Enviado</T>}
+    </Pressable>
+  );
+}
+
+/** Card das respostas: both answers on a story image, offered only once both partners say yes. */
+function ShareAnswers({ s, question }: { s: State; question: string }) {
+  const t = s.today!;
+  const p = s.couple?.partnerName || 'seu amor';
+  const [st, setSt] = useState<ShareStatus | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const check = () => shareStatus(t.day).then((r) => { if (alive) setSt(r); }).catch(() => {});
+    void check();
+    const i = setInterval(check, 20000);
+    return () => { alive = false; clearInterval(i); };
+  }, [t.day]);
+  if (!st) return null;
+  const both = st.me && st.partner;
+  const make = () => shareAnswersCard({ question, me: t.mine ?? '', myName: s.me?.name || 'Você', them: t.partner ?? '', theirName: p });
+  return (
+    <View style={{ borderRadius: 16, backgroundColor: colors.surfaceHigh, padding: 14, gap: 8 }}>
+      {both ? (
+        <>
+          <T style={{ fontWeight: '700' }}>Vocês dois toparam postar</T>
+          <Button kind="soft" icon="share" label="Criar o card pros stories" onPress={() => void make()} />
+        </>
+      ) : st.me ? (
+        <Muted style={{ textAlign: 'center' }}>Você topou postar as respostas de hoje. Falta {p} topar também.</Muted>
+      ) : (
+        <>
+          <T style={{ fontWeight: '600' }}>Ficou bonito? Postem as duas respostas</T>
+          <Muted>Vira um card pros stories, só se vocês dois toparem.</Muted>
+          <Button kind="soft" label="Eu topo postar" onPress={async () => { track('share_ok'); setSt(await shareStatus(t.day, true)); }} />
+        </>
+      )}
+    </View>
+  );
+}
+
+/** "Neste dia": what the two of them answered a week, a month or a year ago. */
+function NesteDia({ s }: { s: State }) {
+  const [days, setDays] = useState<HistoryDay[] | null>(null);
+  const paired = !!s.couple?.paired;
+  useEffect(() => { if (paired) history().then(setDays).catch(() => {}); }, [paired]);
+  const today = s.today?.day;
+  if (!days || !today) return null;
+  const back = (n: number, unit: 'd' | 'm' | 'y') => {
+    const d = new Date(`${today}T12:00:00Z`);
+    if (unit === 'd') d.setUTCDate(d.getUTCDate() - n);
+    if (unit === 'm') d.setUTCMonth(d.getUTCMonth() - n);
+    if (unit === 'y') d.setUTCFullYear(d.getUTCFullYear() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  const tries: [string, string][] = [[back(1, 'y'), 'Neste dia, há 1 ano'], [back(6, 'm'), 'Neste dia, há 6 meses'], [back(1, 'm'), 'Neste dia, há 1 mês'], [back(7, 'd'), 'Há uma semana']];
+  const hit = tries.map(([d, label]) => ({ label, h: days.find((x) => x.day === d && x.mine && x.partner) })).find((x) => x.h);
+  if (!hit?.h) return null;
+  const h = hit.h;
+  const p = s.couple?.partnerName || 'Seu amor';
+  return (
+    <Card style={{ gap: 8 }}>
+      <Over style={{ color: colors.accent }}>{hit.label}</Over>
+      <T style={{ fontWeight: '700' }}>{questionFor(h.q, h.day)}</T>
+      <T><T style={{ fontWeight: '700' }}>Você: </T>{answerText(h.q, h.mine, h.day)}</T>
+      <T><T style={{ fontWeight: '700' }}>{p}: </T>{answerText(h.q, h.partner, h.day)}</T>
+      <Link href="/nos" asChild><Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}><Muted style={{ textDecorationLine: 'underline' }}>Ver a história de vocês</Muted></Pressable></Link>
+    </Card>
+  );
+}
+
+/** Planos a dois: the next dated plan as a countdown. */
+function Countdown({ s }: { s: State }) {
+  const [list, setList] = useState<Plan[] | null>(null);
+  const paired = !!s.couple?.paired;
+  useEffect(() => { if (paired) getPlans().then(setList).catch(() => {}); }, [paired]);
+  const today = s.today?.day;
+  if (!list || !today) return null;
+  const next = list.filter((x) => !x.done && x.day && x.day >= today).sort((a, b) => a.day!.localeCompare(b.day!))[0];
+  if (!next) return null;
+  const n = Math.round((Date.parse(`${next.day}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5);
+  return (
+    <Link href="/nos" asChild>
+      <Pressable accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 6 }}>
+        <View style={{ minWidth: 64, alignItems: 'center' }}>
+          <H size={34}>{n === 0 ? 'Hoje' : n}</H>
+          {n > 0 && <Over>{n === 1 ? 'dia' : 'dias'}</Over>}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Muted style={{ fontSize: 13 }}>{n === 0 ? 'É hoje' : 'Faltam pra'}</Muted>
+          <T style={{ fontWeight: '700', fontSize: 17 }} numberOfLines={2}>{next.title}</T>
+        </View>
+        <Icon name="chevron" size={18} color={colors.muted} />
+      </Pressable>
+    </Link>
+  );
+}
+
 /** Top of Hoje: both faces, names, days together. */
 function Header({ s }: { s: State }) {
   const c = s.couple!;
@@ -60,6 +173,7 @@ function Header({ s }: { s: State }) {
         <T style={{ fontWeight: '700', fontSize: 16 }} numberOfLines={1}>{s.me?.name}{c.partnerName ? ` & ${c.partnerName}` : ''}</T>
         {!!line && <T style={{ fontSize: 13.5, lineHeight: 18, color: colors.text, opacity: 0.75 }} numberOfLines={1}>{line}</T>}
       </View>
+      {c.paired && <Thinking p={c.partnerName || 'seu amor'} />}
       <Link href="/ajustes" asChild><Pressable accessibilityRole="button" accessibilityLabel="Ajustes" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="settings" size={22} color={colors.text} /></Pressable></Link>
     </View>
   );
@@ -115,9 +229,10 @@ function Today({ s }: { s: State }) {
   const p = c.partnerName || 'Seu amor';
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const guessDay = isGuessDay(t.q);
+  const guessDay = isGuessOn(t.q, t.day);
   const g = guessDay ? guessFor(t.q) : null;
-  const q = g ? g.q : DAILY[t.q % DAILY.length];
+  const q = g ? g.q : questionFor(t.q, t.day);
+  const thanks = isGratitudeDay(t.day);
   const [pickMe, setPickMe] = useState<number | null>(null);
   const [pickGuess, setPickGuess] = useState<number | null>(null);
 
@@ -147,7 +262,7 @@ function Today({ s }: { s: State }) {
 
   return (
     <Card style={[{ gap: 16, padding: 22 }, { boxShadow: `0 24px 60px -18px ${colors.pink}66, 0 12px 40px -24px ${colors.sun}99` } as object]}>
-      <Over>{g ? `Dia de adivinhar · você conhece ${p}?` : 'Pergunta de hoje'}</Over>
+      <Over>{g ? `Dia de adivinhar · você conhece ${p}?` : thanks ? 'Domingo de gratidão' : 'Pergunta de hoje'}</Over>
       <H size={27}>{q}</H>
 
       {!t.mine && (
@@ -211,6 +326,7 @@ function Today({ s }: { s: State }) {
               );
             })}
           </View>
+          {!g && <ShareAnswers s={s} question={q} />}
           <DoorTeaser d={doorOfTheDay(s)} s={s} />
           <Muted style={{ textAlign: 'center' }}>Amanhã tem pergunta nova.</Muted>
         </>
@@ -335,7 +451,7 @@ function Week({ s }: { s: State }) {
   const both = week.filter((d) => d.partner).length;
   let hits = 0, tries = 0;
   for (const d of week) {
-    if (!isGuessDay(d.q)) continue;
+    if (!isGuessOn(d.q, d.day)) continue;
     const a = parseGuess(d.mine), b = parseGuess(d.partner);
     if (a && b) { tries += 2; hits += Number(a.guess === b.me) + Number(b.guess === a.me); }
   }
@@ -452,6 +568,8 @@ export default function Home() {
         <View style={{ height: 18 }} />
         <Comeback s={s} />
         <FadeUp delay={120}><Today s={s} /></FadeUp>
+        <Countdown s={s} />
+        <NesteDia s={s} />
         {!s.couple!.paired && <Invite s={s} />}
         {!!s.today?.mine && <Install p={s.couple!.partnerName || 'seu amor'} />}
         <Gifts s={s} />
