@@ -10,6 +10,7 @@ import { daysSince } from '@/lib/dates';
 import { door as doorRef, isOpen, type DoorId } from '@/lib/doors';
 import { openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
+import { nudge } from '@/lib/webpush';
 import { track } from '@/lib/track';
 import { colors } from '@/theme';
 
@@ -43,7 +44,7 @@ function Spicy({ s }: { s: State }) {
         <T style={{ fontSize: 40 }}>🔥</T>
         <H size={26} style={{ textAlign: 'center' }}>Modo Picante</H>
         <Muted style={{ textAlign: 'center' }}>Perguntas pra provocar, relembrar e esquentar. A gente começa o flerte; o resto é com vocês. Só abre quando os dois toparem.</Muted>
-        <Button label="Eu topo 🔥" onPress={async () => setState(await setSpicy(true))} style={{ alignSelf: 'stretch' }} />
+        <Button label="Eu topo 🔥" onPress={async () => { setState(await setSpicy(true)); nudge('spicy'); }} style={{ alignSelf: 'stretch' }} />
         <Muted style={{ fontSize: 12 }}>Só para maiores de 18. Dá pra desligar quando quiser.</Muted>
       </Card>
     );

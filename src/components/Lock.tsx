@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { isError, unlock, type State } from '@/lib/api';
 import type { DoorRef } from '@/lib/doors';
 import { openWhatsApp } from '@/lib/share';
+import { nudge } from '@/lib/webpush';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { colors } from '@/theme';
@@ -37,6 +38,7 @@ export function Lock({ s, d }: { s: State; d: DoorRef }) {
   };
   const ask = () => {
     track('partner_ask', { door: d.door });
+    nudge('ask', { door: d.door, key: d.key });
     const link = typeof window !== 'undefined' ? `${window.location.origin}/?door=${d.door}&key=${d.key}` : '';
     const lines: Record<string, string> = {
       spicy: 'Amor, bora abrir o Modo Picante hoje? 🔥',

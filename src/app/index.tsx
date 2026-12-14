@@ -12,6 +12,8 @@ import { DEMO, demo } from '@/lib/demo';
 import { inviteLink, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
 import { takePendingDoor, track } from '@/lib/track';
+import { shareWallpaper } from '@/lib/wallpaper';
+import { enablePush, nudge, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
 import { colors } from '@/theme';
 
 const REACTIONS = ['❤️', '😂', '🥹', '😮', '🔥'];
@@ -95,6 +97,7 @@ function Today({ s }: { s: State }) {
       if (!isError(r)) {
         setState(r);
         setText('');
+        nudge('answered');
       }
     } finally {
       setBusy(false);
@@ -103,6 +106,7 @@ function Today({ s }: { s: State }) {
 
   const poke = () => {
     track('poke');
+    nudge('poke');
     const link = c.paired ? (typeof window !== 'undefined' ? window.location.origin : '') : inviteLink(c.code);
     openWhatsApp(`Respondi a pergunta de hoje no Grudados 👀 Responde pra ver a minha: ${link}`, 'poke');
   };
@@ -148,6 +152,7 @@ function Today({ s }: { s: State }) {
             <Muted style={{ textAlign: 'center' }}>As duas respostas aparecem quando vocês dois responderem.</Muted>
           </View>
           {c.paired && <Button kind="wa" label={`Cutucar ${p} no WhatsApp`} onPress={poke} />}
+          <HeadsUp p={p} />
         </>
       )}
 
@@ -304,6 +309,30 @@ function Week({ s }: { s: State }) {
   );
 }
 
+/** "Me avisa quando responder": web push, the stand-in for a widget. iPhone needs the home-screen app first. */
+function HeadsUp({ p }: { p: string }) {
+  const [st, setSt] = useState<PushState | null>(null);
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { if (!DEMO) { pushState().then(setSt); shouldAsk().then(setAsk); } }, []);
+  if (!st || !ask || st === 'on' || st === 'unsupported' || st === 'denied') return null;
+  if (st === 'install-first') {
+    return (
+      <View style={{ backgroundColor: colors.surfaceHigh, borderRadius: 16, padding: 14, gap: 6 }}>
+        <T style={{ fontWeight: '700' }}>Quer saber na hora quando {p} responder?</T>
+        <Muted>No iPhone: toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”. Abra o Grudados pelo ícone e ative os avisos.</Muted>
+        <Pressable onPress={() => { void snoozeAsk(); setAsk(false); }}><Muted style={{ textAlign: 'right' }}>Agora não</Muted></Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={{ backgroundColor: colors.surfaceHigh, borderRadius: 16, padding: 14, gap: 8 }}>
+      <T style={{ fontWeight: '700' }}>Quer saber na hora quando {p} responder?</T>
+      <Button kind="soft" label="Me avisa 🔔" onPress={async () => setSt(await enablePush('waiting'))} />
+      <Pressable onPress={() => { void snoozeAsk(); setAsk(false); }}><Muted style={{ textAlign: 'center' }}>Agora não</Muted></Pressable>
+    </View>
+  );
+}
+
 export default function Home() {
   const { state, joinCode } = useApp();
   useEffect(() => {
@@ -347,6 +376,15 @@ export default function Home() {
               <Muted>{s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? `Esperando ${s.couple!.partnerName || 'seu amor'} topar` : 'Só abre se os dois toparem.'}</Muted>
             </View>
             <T style={{ color: colors.gold, fontWeight: '700', fontSize: 13 }}>18+</T>
+          </Card>
+        </Pressable>
+        <Pressable onPress={() => void shareWallpaper(s)} accessibilityRole="button">
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <T style={{ fontSize: 28 }}>📱</T>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontWeight: '700' }}>Papel de parede de hoje</T>
+              <Muted>Os dias juntos de vocês na tela de bloqueio.</Muted>
+            </View>
           </Card>
         </Pressable>
         <Pressable onPress={() => router.push('/nos')} accessibilityRole="button">

@@ -5,6 +5,7 @@ import { DEMO, onDemoChange } from './demo';
 import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { ensureUser } from './supabase';
 import { captureLinks, getJoinCode } from './track';
+import { refreshPush, setBadge } from './webpush';
 
 type AppState = {
   loading: boolean;
@@ -45,6 +46,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setJoinCode(await getJoinCode());
         if (!DEMO) await ensureUser().catch(() => {});
         await refresh();
+        void refreshPush();
       } finally {
         setLoading(false);
       }
@@ -64,6 +66,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (t) clearInterval(t);
     };
   }, [refresh, waiting]);
+
+  // App-icon badge: on while your partner's answer waits for yours, off otherwise.
+  const badge = !!state.today?.partnerAnswered && !state.today?.mine;
+  useEffect(() => { setBadge(badge); }, [badge]);
 
   const updateProfile = useCallback(async (patch: Partial<LocalProfile>) => {
     const next = { ...latest.current, ...patch };
