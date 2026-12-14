@@ -36,10 +36,16 @@ export async function makeWallpaper(s: State): Promise<Blob | null> {
   ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
 
-  // Hearts
-  ctx.font = '220px Georgia, serif';
-  ctx.fillStyle = '#FF7A3D'; ctx.fillText('♥', W / 2 - 60, 1180);
-  ctx.fillStyle = '#FF4F8B'; ctx.fillText('♥', W / 2 + 60, 1180);
+  // The mark: one sunset heart (same path as the app icon, 100-unit box scaled to 200px).
+  ctx.save();
+  ctx.translate(W / 2 - 100, 1000);
+  ctx.scale(2, 2);
+  const hg = ctx.createLinearGradient(0, 0, 100, 100);
+  hg.addColorStop(0, '#FF7A3D');
+  hg.addColorStop(1, '#FF4F8B');
+  ctx.fillStyle = hg;
+  ctx.fill(new Path2D('M50 88 C47 85.5 12 62 8 38 C5 20 17 10 29.5 10 C39 10 46 15.5 50 23 C54 15.5 61 10 70.5 10 C83 10 95 20 92 38 C88 62 53 85.5 50 88 Z'));
+  ctx.restore();
 
   const days = daysSince(s.couple.startedOn);
   ctx.fillStyle = '#FFFFFF';

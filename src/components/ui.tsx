@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { router, usePathname } from 'expo-router';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { colors, fonts, radius, sunset } from '@/theme';
 
 export const T = ({ children, style, ...rest }: { children: ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number; selectable?: boolean }) => (
@@ -58,13 +59,18 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   );
 }
 
-/** The two overlapping hearts used as the mark. */
+/** The mark: one heart in the sunset gradient. */
 export function Mark({ size = 44 }: { size?: number }) {
   return (
-    <View style={{ width: size * 1.5, height: size, flexDirection: 'row' }}>
-      <T style={{ fontSize: size, lineHeight: size * 1.1, color: colors.sun }}>♥</T>
-      <T style={{ fontSize: size, lineHeight: size * 1.1, color: colors.pink, marginLeft: -size * 0.42 }}>♥</T>
-    </View>
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Defs>
+        <LinearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={colors.sun} />
+          <Stop offset="1" stopColor={colors.pink} />
+        </LinearGradient>
+      </Defs>
+      <Path fill="url(#mark)" d="M50 88 C47 85.5 12 62 8 38 C5 20 17 10 29.5 10 C39 10 46 15.5 50 23 C54 15.5 61 10 70.5 10 C83 10 95 20 92 38 C88 62 53 85.5 50 88 Z" />
+    </Svg>
   );
 }
 
