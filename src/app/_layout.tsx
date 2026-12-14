@@ -7,7 +7,7 @@ import { AppStateProvider, useApp } from '@/lib/state';
 import { colors } from '@/theme';
 
 function Gate() {
-  const { loading } = useApp();
+  const { loading, night } = useApp();
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -16,11 +16,13 @@ function Gate() {
     );
   }
   return (
+    <>
+    <StatusBar style={night ? 'light' : 'dark'} />
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontWeight: '700', fontFamily: '"DM Sans", system-ui, sans-serif' },
         contentStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
         headerBackTitle: 'Voltar',
@@ -30,12 +32,13 @@ function Gate() {
       <Stack.Screen name="comecar" options={{ headerShown: false }} />
       <Stack.Screen name="entrar" options={{ headerShown: false }} />
       <Stack.Screen name="paywall" options={{ presentation: 'modal', headerShown: false }} />
-      <Stack.Screen name="encontro" options={{ title: 'Modo encontro' }} />
+      <Stack.Screen name="encontro" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="porta" options={{ title: '' }} />
-      <Stack.Screen name="nos" options={{ title: 'Nossas respostas' }} />
+      <Stack.Screen name="nos" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="ajustes" options={{ title: 'Ajustes' }} />
       <Stack.Screen name="+not-found" options={{ headerShown: false }} />
     </Stack>
+    </>
   );
 }
 
@@ -43,7 +46,6 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppStateProvider>
-        <StatusBar style="dark" />
         <Gate />
       </AppStateProvider>
     </SafeAreaProvider>

@@ -29,34 +29,34 @@ export async function makeWallpaper(s: State): Promise<Blob | null> {
   const ctx = c.getContext('2d');
   if (!ctx) return null;
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#2A1B1F');
-  g.addColorStop(0.55, '#7A2430');
-  g.addColorStop(1, '#E5484D');
+  g.addColorStop(0, '#2A0E36');
+  g.addColorStop(0.55, '#8A2A5C');
+  g.addColorStop(1, '#FF7A3D');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
 
   // Hearts
   ctx.font = '220px Georgia, serif';
-  ctx.fillStyle = '#E5484D'; ctx.fillText('♥', W / 2 - 60, 1180);
-  ctx.fillStyle = '#C98A2B'; ctx.fillText('♥', W / 2 + 60, 1180);
+  ctx.fillStyle = '#FF7A3D'; ctx.fillText('♥', W / 2 - 60, 1180);
+  ctx.fillStyle = '#FF4F8B'; ctx.fillText('♥', W / 2 + 60, 1180);
 
   const days = daysSince(s.couple.startedOn);
   ctx.fillStyle = '#FFFFFF';
   if (days !== null) {
-    ctx.font = 'bold 260px Georgia, serif';
+    ctx.font = 'bold 220px Unbounded, "DM Sans", sans-serif';
     ctx.fillText(days.toLocaleString('pt-BR'), W / 2, 1480);
-    ctx.font = '72px system-ui, sans-serif';
+    ctx.font = '72px "DM Sans", system-ui, sans-serif';
     ctx.fillText('dias juntos', W / 2, 1590);
   } else {
-    ctx.font = 'bold 140px Georgia, serif';
+    ctx.font = 'bold 120px Unbounded, "DM Sans", sans-serif';
     ctx.fillText('Grudados', W / 2, 1480);
   }
-  ctx.font = '64px system-ui, sans-serif';
+  ctx.font = '64px "DM Sans", system-ui, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.fillText(`${s.me?.name ?? ''} & ${s.couple.partnerName ?? ''}`, W / 2, 1720);
   if (s.streak) {
-    ctx.font = 'bold 60px system-ui, sans-serif';
+    ctx.font = 'bold 60px "DM Sans", system-ui, sans-serif';
     ctx.fillText(`🔥 ${s.streak} ${s.streak === 1 ? 'dia' : 'dias'} seguidos`, W / 2, 1830);
   }
   if (s.today) {
@@ -64,7 +64,7 @@ export async function makeWallpaper(s: State): Promise<Blob | null> {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     wrap(ctx, `"${questionFor(s.today.q)}"`, W - 260).slice(0, 3).forEach((l, i) => ctx.fillText(l, W / 2, 2000 + i * 70));
   }
-  ctx.font = '40px system-ui, sans-serif';
+  ctx.font = '40px "DM Sans", system-ui, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.fillText('grudados.vercel.app', W / 2, H - 120);
   return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));

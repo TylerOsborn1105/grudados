@@ -2,7 +2,7 @@ import { Link, Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, H, Muted, T } from '@/components/ui';
+import { Button, Card, H, Muted, T, TabBar } from '@/components/ui';
 import { guessFor, isGuessDay, parseGuess } from '@/content/doors';
 import { DAILY } from '@/content/questions';
 import { answer, history, isError, react, type HistoryDay, type State } from '@/lib/api';
@@ -35,27 +35,27 @@ function Counter({ s }: { s: State }) {
   const days = daysSince(c.startedOn);
   const mes = nextMesversario(c.startedOn);
   return (
-    <Card style={{ alignItems: 'center', gap: 4, paddingVertical: 22 }}>
-      <Muted>{s.me?.name} & {c.partnerName}</Muted>
-      {days !== null ? (
-        <>
-          <T style={{ fontSize: 44, lineHeight: 50, fontWeight: '800', color: colors.accent }}>{days.toLocaleString('pt-BR')}</T>
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <View style={{ backgroundColor: colors.surfaceHigh, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <T style={{ fontWeight: '700', fontSize: 14 }}>{s.me?.name}{c.partnerName ? ` & ${c.partnerName}` : ''}</T>
+        </View>
+        {!!s.streak && s.streak > 0 && (
+          <View style={{ backgroundColor: colors.surfaceHigh, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+            <T style={{ fontWeight: '700', fontSize: 14 }}>🔥 {s.streak}</T>
+          </View>
+        )}
+      </View>
+      {days !== null && (
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+          <H size={40} style={{ color: colors.accent }}>{days.toLocaleString('pt-BR')}</H>
           <T style={{ fontWeight: '600' }}>dias juntos</T>
-          {mes && (
-            <Muted style={{ marginTop: 4 }}>
-              {mes.inDays === 0 ? `Hoje é mesversário de ${monthsLabel(mes.months)}! 🎉` : `Mesversário de ${monthsLabel(mes.months)} em ${mes.inDays} ${mes.inDays === 1 ? 'dia' : 'dias'}`}
-            </Muted>
-          )}
-        </>
-      ) : (
-        <H size={24}>Grudados 💛</H>
-      )}
-      {!!s.streak && s.streak > 0 && (
-        <View style={{ marginTop: 10, backgroundColor: colors.surfaceHigh, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
-          <T style={{ fontWeight: '700', fontSize: 14 }}>🔥 {s.streak} {s.streak === 1 ? 'dia' : 'dias'} seguidos</T>
         </View>
       )}
-    </Card>
+      {mes && (
+        <Muted>{mes.inDays === 0 ? `Hoje é mesversário de ${monthsLabel(mes.months)}! 🎉` : `Mesversário de ${monthsLabel(mes.months)} em ${mes.inDays} ${mes.inDays === 1 ? 'dia' : 'dias'}`}</Muted>
+      )}
+    </View>
   );
 }
 
@@ -112,7 +112,7 @@ function Today({ s }: { s: State }) {
   };
 
   return (
-    <Card style={{ gap: 14 }}>
+    <Card style={{ gap: 14, padding: 22, borderTopWidth: 5, borderTopColor: colors.sun }}>
       <Muted style={{ textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, fontWeight: '700' }}>{g ? `Dia de adivinhar · você conhece ${p}?` : 'Pergunta de hoje'}</Muted>
       <H size={24}>{q}</H>
 
@@ -186,8 +186,8 @@ function Options({ options, value, onPick }: { options: string[]; value: number 
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map((o, i) => (
         <Pressable key={o} accessibilityRole="radio" onPress={() => onPick(i)}
-          style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: value === i ? colors.accent : colors.line, backgroundColor: value === i ? colors.accent : colors.surface }}>
-          <T style={{ color: value === i ? colors.accentInk : colors.text, fontSize: 15 }}>{o}</T>
+          style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: value === i ? colors.sun : colors.line, backgroundColor: value === i ? colors.sun : colors.surface }}>
+          <T style={{ color: value === i ? colors.accentInk : colors.text, fontSize: 15, fontWeight: value === i ? '700' : '400' }}>{o}</T>
         </Pressable>
       ))}
     </View>
@@ -270,7 +270,7 @@ function GiftBanner({ s }: { s: State }) {
   const p = s.couple?.partnerName || 'seu amor';
   return (
     <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: 'gift', via: 'banner' }); router.push({ pathname: '/paywall', params: { from: 'gift' } }); }}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF6E5', borderColor: colors.gold }}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surfaceHigh, borderColor: colors.gold }}>
         <T style={{ fontSize: 28 }}>{season === 'Natal' ? '🎄' : '💘'}</T>
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '700' }}>Presente de {season} pra {p}</T>
@@ -345,10 +345,10 @@ export default function Home() {
   const s = state;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      {DEMO && <View style={{ backgroundColor: colors.gold, padding: 6 }}><T style={{ textAlign: 'center', color: '#fff', fontSize: 13 }}>Demonstração: sem servidor, com um par de mentirinha.</T></View>}
+      {DEMO && <View style={{ backgroundColor: colors.plum, padding: 6 }}><T style={{ textAlign: 'center', color: '#FFF3EA', fontSize: 13 }}>Demonstração: sem servidor, com um par de mentirinha.</T></View>}
       <ScrollView contentContainerStyle={{ padding: 18, gap: 16, maxWidth: 520, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <H size={26}>Grudados</H>
+          <H size={22} style={{ color: colors.accent }}>grudados</H>
           <Link href="/ajustes" asChild><Pressable accessibilityRole="button" style={{ padding: 6 }}><T style={{ fontSize: 22 }}>⚙︎</T></Pressable></Link>
         </View>
         <Counter s={s} />
@@ -358,24 +358,14 @@ export default function Home() {
         <Today s={s} />
         <Week s={s} />
         <GiftBanner s={s} />
-        <Pressable onPress={() => router.push('/encontro')} accessibilityRole="button">
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <T style={{ fontSize: 28 }}>🕯️</T>
-            <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '700' }}>Modo encontro</T>
-              <Muted>Perguntas sem fim pra noite de vocês.</Muted>
-            </View>
-            {!s.couple!.premium && <T style={{ color: colors.gold, fontWeight: '700', fontSize: 13 }}>PREMIUM</T>}
-          </Card>
-        </Pressable>
         <Pressable onPress={() => openDoor(doorRef('spicy', s))} accessibilityRole="button">
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#2A0E36', borderColor: '#55286A' }, { backgroundImage: 'linear-gradient(135deg, #2A0E36 0%, #55286A 100%)' } as object]}>
             <T style={{ fontSize: 28 }}>🔥</T>
             <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '700' }}>Modo Picante</T>
-              <Muted>{s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? `Esperando ${s.couple!.partnerName || 'seu amor'} topar` : 'Só abre se os dois toparem.'}</Muted>
+              <T style={{ fontWeight: '700', color: '#FFF3EA' }}>Modo Picante</T>
+              <Muted style={{ color: '#CDB3D6' }}>{s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? `Esperando ${s.couple!.partnerName || 'seu amor'} topar` : 'Só abre se os dois toparem.'}</Muted>
             </View>
-            <T style={{ color: colors.gold, fontWeight: '700', fontSize: 13 }}>18+</T>
+            <T style={{ color: '#FFB347', fontWeight: '700', fontSize: 13 }}>18+</T>
           </Card>
         </Pressable>
         <Pressable onPress={() => void shareWallpaper(s)} accessibilityRole="button">
@@ -387,16 +377,8 @@ export default function Home() {
             </View>
           </Card>
         </Pressable>
-        <Pressable onPress={() => router.push('/nos')} accessibilityRole="button">
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <T style={{ fontSize: 28 }}>📖</T>
-            <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '700' }}>Nossas respostas</T>
-              <Muted>{s.daysTogether ? `${s.daysTogether} ${s.daysTogether === 1 ? 'pergunta respondida' : 'perguntas respondidas'} juntos` : 'Tudo o que vocês já responderam.'}</Muted>
-            </View>
-          </Card>
-        </Pressable>
       </ScrollView>
+      <TabBar />
     </SafeAreaView>
   );
 }

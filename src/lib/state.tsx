@@ -6,6 +6,7 @@ import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { ensureUser } from './supabase';
 import { captureLinks, getJoinCode } from './track';
 import { refreshPush, setBadge } from './webpush';
+import { applyMode, isNightHour } from '@/theme';
 
 type AppState = {
   loading: boolean;
@@ -17,6 +18,9 @@ type AppState = {
   /** A partner's invite code from the link (?j=), until they join. */
   joinCode: string | null;
   setJoinCode: (c: string | null) => void;
+  /** Night palette: after 20h, or while a screen forces it (Modo Picante). */
+  night: boolean;
+  forceNight: (on: boolean) => void;
 };
 
 const Ctx = createContext<AppState | null>(null);
@@ -27,6 +31,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const latest = useRef(profile);
   const [state, setState] = useState<State>({ couple: null });
   const [joinCode, setJoinCode] = useState<string | null>(null);
+  const [nightHour, setNightHour] = useState(isNightHour());
+  const [forced, forceNight] = useState(false);
+  const night = forced || nightHour;
+  // Mutate the palette during render so every screen re-rendering below reads the right colors.
+  applyMode(night);
+  useEffect(() => {
+    const t = setInterval(() => setNightHour(isNightHour()), 60000);
+    return () => clearInterval(t);
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -79,7 +92,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ loading, profile, updateProfile, state, setState, refresh, joinCode, setJoinCode }}>
+    <Ctx.Provider value={{ loading, profile, updateProfile, state, setState, refresh, joinCode, setJoinCode, night, forceNight }}>
       {children}
     </Ctx.Provider>
   );

@@ -113,8 +113,14 @@ function Recap({ s, monthKey }: { s: State; monthKey: string }) {
 
 export default function Porta() {
   const params = useLocalSearchParams<{ door?: string; key?: string }>();
-  const { state } = useApp();
+  const { state, forceNight } = useApp();
   const id = (DOORS.includes(params.door as DoorId) ? params.door : 'deeper') as DoorId;
+  // Modo Picante always opens in the night palette.
+  useEffect(() => {
+    if (id !== 'spicy') return;
+    forceNight(true);
+    return () => forceNight(false);
+  }, [id, forceNight]);
   if (!state.couple) return null;
   const s = state;
   const d = doorRef(id, s, params.key || undefined);

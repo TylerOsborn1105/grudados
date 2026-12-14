@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Lock } from '@/components/Lock';
-import { Button, Card, H, Muted, T } from '@/components/ui';
+import { Button, Card, H, Muted, T, TabBar } from '@/components/ui';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { DECKS, FREE_CARDS, type Deck } from '@/content/questions';
 import { door as doorRef, isOpen, openDoor } from '@/lib/doors';
 import { useApp } from '@/lib/state';
@@ -18,7 +19,9 @@ export default function Encontro() {
 
   if (!deck) {
     return (
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: 18, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
+        <H size={26}>Modo encontro</H>
         <Muted>Um celular entre vocês dois. Uma pergunta por vez, em voz alta.</Muted>
         {DECKS.map((d) => (
           <Pressable key={d.id} accessibilityRole="button" onPress={() => { track('deck_open', { deck: d.id }); setDeck(d); setI(0); }}>
@@ -46,6 +49,8 @@ export default function Encontro() {
           <Muted>Dia dos Namorados · Viagem a dois · Primeiro ano juntos</Muted>
         </Card>
       </ScrollView>
+      <TabBar />
+      </SafeAreaView>
     );
   }
 
@@ -60,6 +65,7 @@ export default function Encontro() {
   };
 
   return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
     <View style={{ flex: 1, padding: 20, gap: 16, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
       <Pressable onPress={() => setDeck(null)}><Muted>← Baralhos</Muted></Pressable>
       <Muted style={{ textAlign: 'center' }}>{deck.emoji} {deck.title} · {Math.min(i + 1, deck.cards.length)}/{deck.cards.length}</Muted>
@@ -72,5 +78,6 @@ export default function Encontro() {
       </Card>
       {!locked && <Button label="Próxima" onPress={next} />}
     </View>
+    </SafeAreaView>
   );
 }

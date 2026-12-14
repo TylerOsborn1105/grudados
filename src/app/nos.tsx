@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { Card, Muted, T } from '@/components/ui';
+import { Card, H, Muted, T, TabBar } from '@/components/ui';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { answerText, questionFor } from '@/content/day';
 import { history, type HistoryDay } from '@/lib/api';
 import { dayLabel } from '@/lib/dates';
@@ -13,11 +14,13 @@ export default function Nos() {
   useEffect(() => { history().then(setDays).catch(() => setDays([])); }, []);
   const p = state.couple?.partnerName || 'Seu amor';
 
-  if (!days) return <ActivityIndicator style={{ marginTop: 40 }} color={colors.accent} />;
   return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
     <ScrollView contentContainerStyle={{ padding: 18, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
-      {days.length === 0 && <Muted>As respostas de vocês vão aparecer aqui, dia após dia.</Muted>}
-      {days.map((d) => (
+      <H size={26}>Nós</H>
+      {!days && <ActivityIndicator style={{ marginTop: 40 }} color={colors.accent} />}
+      {days?.length === 0 && <Muted>As respostas de vocês vão aparecer aqui, dia após dia.</Muted>}
+      {days?.map((d) => (
         <Card key={d.day} style={{ gap: 10 }}>
           <Muted style={{ fontSize: 12 }}>{dayLabel(d.day)}</Muted>
           <T style={{ fontWeight: '700' }}>{questionFor(d.q)}</T>
@@ -30,5 +33,7 @@ export default function Nos() {
         </Card>
       ))}
     </ScrollView>
+    <TabBar />
+    </SafeAreaView>
   );
 }
