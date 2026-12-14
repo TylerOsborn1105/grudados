@@ -104,8 +104,13 @@ export const SPICY_LEVELS = [
   { id: 'fogo', title: 'Fogo', from: 60, to: 90 },
 ];
 
-/** Spicy mode: the first card of each level is free, the rest open for the night. */
-export const SPICY_FREE = 1;
+/**
+ * Free cards per level: Faísca's first 3 (taste the heat), none of Brasa or Fogo (visible, locked),
+ * plus one Brasa card on Friday nights as the weekly hook. Everything opens for the night when paid.
+ */
+export const SPICY_FREE: Record<string, number> = { faisca: 3, brasa: 0, fogo: 0 };
+export const isFridayNight = (now = new Date()) => (now.getDay() === 5 && now.getHours() >= 18) || (now.getDay() === 6 && now.getHours() < 6);
+export const spicyFree = (level: string, now = new Date()) => (SPICY_FREE[level] ?? 0) + (level === 'brasa' && isFridayNight(now) ? 1 : 0);
 
 /** "Ir mais fundo": 3 follow-ups after the reveal. Day q uses DEEPER[(q*3 + k) % length]. */
 export const DEEPER: string[] = [

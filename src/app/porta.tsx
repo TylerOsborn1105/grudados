@@ -5,7 +5,7 @@ import { Lock } from '@/components/Lock';
 import { Button, Card, Chip, H, Icon, Muted, Over, Row, T } from '@/components/ui';
 import { shareYearStory, yearStats } from '@/lib/yearStory';
 import { answerText, questionFor } from '@/content/day';
-import { DEEPER, MILESTONE_QS, SPICY, SPICY_FREE, SPICY_LEVELS } from '@/content/doors';
+import { DEEPER, isFridayNight, MILESTONE_QS, SPICY, SPICY_LEVELS, spicyFree } from '@/content/doors';
 import { history, setSpicy, type HistoryDay, type State } from '@/lib/api';
 import { daysSince } from '@/lib/dates';
 import { door as doorRef, isOpen, type DoorId } from '@/lib/doors';
@@ -17,11 +17,19 @@ import { colors } from '@/theme';
 
 const DOORS: DoorId[] = ['spicy', 'deeper', 'recap', 'milestone', 'rescue', 'deck', 'night', 'year'];
 
-function Cards({ cards, free, open, lock }: { cards: string[]; free: number; open: boolean; lock: React.ReactNode }) {
+function Cards({ cards, free, open, lock, peek }: { cards: string[]; free: number; open: boolean; lock: React.ReactNode; peek?: boolean }) {
   const [i, setI] = useState(0);
   const locked = !open && i >= free;
   return (
     <View style={{ gap: 14 }}>
+      {locked && peek && (
+        // A locked level still shows what's inside, blurred: you see the heat before the price.
+        <Card style={{ minHeight: 160, justifyContent: 'center', padding: 26 }}>
+          <View style={{ filter: 'blur(7px)', userSelect: 'none' } as object} aria-hidden>
+            <H size={24} style={{ textAlign: 'center' }}>{cards[i % cards.length]}</H>
+          </View>
+        </Card>
+      )}
       {locked ? lock : (
         <Card style={{ minHeight: 240, justifyContent: 'center', padding: 26 }}>
           <Muted style={{ textAlign: 'center', marginBottom: 12 }}>{i + 1}/{cards.length}</Muted>
@@ -68,12 +76,19 @@ function SpicyLevels({ s }: { s: State }) {
   const d = doorRef('spicy', s);
   const [lv, setLv] = useState(0);
   const L = SPICY_LEVELS[lv];
+  const open = isOpen(s, 'spicy', d.key);
+  const free = spicyFree(L.id);
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {SPICY_LEVELS.map((l, i) => <Chip key={l.id} label={l.title} active={i === lv} onPress={() => { track('spicy_level', { level: l.id }); setLv(i); }} />)}
+        {SPICY_LEVELS.map((l, i) => (
+          <Chip key={l.id} label={l.title} active={i === lv} icon={!open && spicyFree(l.id) === 0 ? 'lock' : undefined}
+            onPress={() => { track('spicy_level', { level: l.id }); setLv(i); }} />
+        ))}
       </View>
-      <Cards key={L.id} cards={SPICY.slice(L.from, L.to)} free={SPICY_FREE} open={isOpen(s, 'spicy', d.key)} lock={<Lock s={s} d={d} />} />
+      {!open && L.id === 'faisca' && <Muted>As 3 primeiras são por nossa conta.</Muted>}
+      {!open && L.id === 'brasa' && isFridayNight() && <Muted>Sexta à noite: a primeira da Brasa é por nossa conta.</Muted>}
+      <Cards key={L.id} cards={SPICY.slice(L.from, L.to)} free={free} open={open} peek={free === 0} lock={<Lock s={s} d={d} />} />
     </View>
   );
 }

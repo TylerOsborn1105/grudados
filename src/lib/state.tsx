@@ -4,7 +4,7 @@ import { getState, photos as getPhotos, type Photos, type State } from './api';
 import { DEMO, onDemoChange } from './demo';
 import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { ensureUser } from './supabase';
-import { captureLinks, getJoinCode } from './track';
+import { captureLinks, getJoinCode, getSwitchCode } from './track';
 import { refreshPush, setBadge } from './webpush';
 import { applyMode, isNightHour } from '@/theme';
 
@@ -18,6 +18,9 @@ type AppState = {
   /** A partner's invite code from the link (?j=), until they join. */
   joinCode: string | null;
   setJoinCode: (c: string | null) => void;
+  /** A phone-switch code from the link (?t=), until it's claimed. */
+  switchCode: string | null;
+  setSwitchCode: (c: string | null) => void;
   /** Night palette: after 20h, or while a screen forces it (Modo Picante). */
   night: boolean;
   forceNight: (on: boolean) => void;
@@ -33,6 +36,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const latest = useRef(profile);
   const [state, setState] = useState<State>({ couple: null });
   const [joinCode, setJoinCode] = useState<string | null>(null);
+  const [switchCode, setSwitchCode] = useState<string | null>(null);
   const [photos, setPhotos] = useState<Photos>({ me: null, partner: null });
   const photosAt = useRef(0);
   const [nightHour, setNightHour] = useState(isNightHour());
@@ -67,6 +71,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setProfile(p);
         await captureLinks();
         setJoinCode(await getJoinCode());
+        setSwitchCode(await getSwitchCode());
         if (!DEMO) await ensureUser().catch(() => {});
         await refresh();
         void refreshPush();
@@ -102,7 +107,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ loading, profile, updateProfile, state, setState, refresh, joinCode, setJoinCode, night, forceNight, photos, setPhotos }}>
+    <Ctx.Provider value={{ loading, profile, updateProfile, state, setState, refresh, joinCode, setJoinCode, switchCode, setSwitchCode, night, forceNight, photos, setPhotos }}>
       {children}
     </Ctx.Provider>
   );

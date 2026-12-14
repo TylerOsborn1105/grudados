@@ -31,6 +31,7 @@ function Gate() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="comecar" options={{ headerShown: false }} />
       <Stack.Screen name="entrar" options={{ headerShown: false }} />
+      <Stack.Screen name="voltar" options={{ headerShown: false }} />
       <Stack.Screen name="paywall" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="encontro" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="porta" options={{ title: '' }} />

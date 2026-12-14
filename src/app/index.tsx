@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Muted, Over, Ribbon, Row, T, TabBar, type IconName } from '@/components/ui';
 import { guessFor, isGuessDay, parseGuess } from '@/content/doors';
 import { DAILY } from '@/content/questions';
-import { answer, history, isError, react, type HistoryDay, type State } from '@/lib/api';
+import { answer, comebackCheck, comebackClaim, history, isError, react, type HistoryDay, type State } from '@/lib/api';
 import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, recapYear, yearOnSale, type DoorRef } from '@/lib/doors';
 import { daysSince, monthsLabel, nextMesversario } from '@/lib/dates';
 import { DEMO, demo } from '@/lib/demo';
@@ -398,13 +398,46 @@ function HeadsUp({ p }: { p: string }) {
   );
 }
 
+/** Win-back: a couple quiet for 3+ days gets tonight's Modo Picante on the house (once every 30 days). */
+function Comeback({ s }: { s: State }) {
+  const { setState } = useApp();
+  const [offer, setOffer] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const paired = !!s.couple?.paired;
+  useEffect(() => {
+    if (!paired) return;
+    comebackCheck().then((r) => { setOffer(!!r?.offer); if (r?.offer) track('comeback_offer'); }).catch(() => {});
+  }, [paired]);
+  if (!offer) return null;
+  const p = s.couple?.partnerName || 'seu amor';
+  return (
+    <Card style={{ gap: 10, borderColor: colors.accent }}>
+      <Over style={{ color: colors.accent }}>Presente de volta</Over>
+      <T style={{ fontWeight: '700', fontSize: 18 }}>Que saudade de vocês dois.</T>
+      <Muted>Hoje à noite o Modo Picante é por nossa conta, pra você e {p}.</Muted>
+      <Button label="Abrir o presente" icon="gift" busy={busy} onPress={async () => {
+        setBusy(true);
+        try {
+          const r = await comebackClaim();
+          setState(r);
+          setOffer(false);
+          openDoor(doorRef('spicy', r));
+        } finally {
+          setBusy(false);
+        }
+      }} />
+    </Card>
+  );
+}
+
 export default function Home() {
-  const { state, joinCode } = useApp();
+  const { state, joinCode, switchCode } = useApp();
   useEffect(() => {
     // Arrived from a "pedir pro amor" link: go straight to that door.
     const d = takePendingDoor();
     if (d && state.couple?.paired) router.push({ pathname: '/porta', params: { door: d.door, ...(d.key ? { key: d.key } : {}) } });
   }, [state.couple?.paired]);
+  if (switchCode) return <Redirect href="/voltar" />;
   if (!state.couple) return <Redirect href={joinCode ? '/entrar' : '/comecar'} />;
   // Your own invite link, opened on your own phone, just brings you home.
   if (joinCode && joinCode !== state.couple.code && !state.couple.paired) return <Redirect href="/entrar" />;
@@ -417,6 +450,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 14, paddingBottom: 32, gap: 22, maxWidth: 520, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <FadeUp><Header s={s} /></FadeUp>
         <View style={{ height: 18 }} />
+        <Comeback s={s} />
         <FadeUp delay={120}><Today s={s} /></FadeUp>
         {!s.couple!.paired && <Invite s={s} />}
         {!!s.today?.mine && <Install p={s.couple!.partnerName || 'seu amor'} />}

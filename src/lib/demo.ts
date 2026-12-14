@@ -177,6 +177,18 @@ export async function demo(fn: string, args: Record<string, unknown>): Promise<u
         }
       }
       return state(db);
+    case 'gr_transfer_make':
+      return db.couple ? { code: 'K7M2PQ9X', expires: new Date(Date.now() + 864e5).toISOString() } : { error: 'no_couple' };
+    case 'gr_transfer_claim': {
+      if (String(args.p_code).toUpperCase() !== 'K7M2PQ9X') return { error: 'not_found' };
+      db.couple = { code: 'demo42', startedOn: '2024-03-09', status: 'namorando', premium: false, paired: true, partnerName: 'Ana', myName: 'Bruno', iStarted: true, createdDay: today() };
+      await save(db);
+      return state(db);
+    }
+    case 'gr_comeback':
+      // Demo: ?comeback in the URL shows the win-back offer.
+      if (!args.p_claim) return { offer: !!db.couple?.paired && typeof window !== 'undefined' && window.location.search.includes('comeback') };
+      return state(db);
     case 'gr_unpair':
     case 'gr_delete_me':
       await save({ couple: null, answers: [] });

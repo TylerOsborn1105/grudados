@@ -125,9 +125,29 @@ async function run() {
   let sent = 0;
   for (const c of couples ?? []) {
     const { date, hour } = localDay(c.tz);
-    if (hour !== 20) continue;
-    const { data: members } = await supabase.from('gr_members').select('user_id, name').eq('couple_id', c.id);
+    if (hour !== 20 && hour !== 21) continue;
+    const { data: members } = await supabase.from('gr_members').select('user_id, name, spicy_ok').eq('couple_id', c.id);
     if ((members ?? []).length < 2) continue;
+    if (hour === 21) {
+      // Friday night: one Brasa card is free. Only for couples where both said yes to Modo Picante.
+      const friday = new Date(`${date}T12:00:00Z`).getUTCDay() === 5;
+      if (friday && members!.every((m) => m.spicy_ok)) {
+        for (const m of members!) {
+          sent += await sendOnce(c.id, m.user_id, 'friday', date, { title: 'Grudados', body: 'Sexta à noite: uma pergunta da Brasa liberada de graça pra vocês.', url: '/porta?door=spicy', tag: 'friday' });
+        }
+      }
+      continue;
+    }
+    // Win-back: on the 3rd quiet day, a spicy night on the house (claimed on the home screen).
+    const { data: last } = await supabase.from('gr_answers').select('day').eq('couple_id', c.id).order('day', { ascending: false }).limit(1).maybeSingle();
+    const quiet = last ? Math.round((Date.parse(date) - Date.parse(last.day)) / 86400000) : 0;
+    if (quiet === 3) {
+      for (const m of members!) {
+        const other = members!.find((x) => x.user_id !== m.user_id);
+        sent += await sendOnce(c.id, m.user_id, 'comeback', date, { title: 'Grudados', body: `Saudade de vocês dois. Hoje tem uma noite no Modo Picante por nossa conta, ${other?.name ? `pra você e ${other.name}` : 'pra vocês'}.`, url: '/', tag: 'comeback' });
+      }
+      continue;
+    }
     const { data: ans } = await supabase.from('gr_answers').select('user_id').eq('couple_id', c.id).eq('day', date);
     const done = new Set((ans ?? []).map((a) => a.user_id));
     for (const m of members ?? []) {

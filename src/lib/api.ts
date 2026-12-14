@@ -41,7 +41,7 @@ export type State = {
 
 export type HistoryDay = { day: string; q: number; mine: string; my_reaction: string | null; partner: string | null; partner_reaction: string | null };
 export type Peek = { name: string; hint?: string | null; full: boolean; answered: boolean } | null;
-export type ApiError = { error: 'not_found' | 'full' | 'already_paired' | 'length' | 'no_couple' | 'network' | 'no_gifts' };
+export type ApiError = { error: 'not_found' | 'full' | 'already_paired' | 'same_phone' | 'no_partner' | 'length' | 'no_couple' | 'network' | 'no_gifts' };
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   if (DEMO) return demo(fn, args) as Promise<T>;
@@ -70,6 +70,12 @@ export const photos = () => rpc<Photos>('gr_photos');
 export const setPhoto = (dataUrl: string | null) => rpc<Photos>('gr_set_photo', { p_photo: dataUrl });
 export const setStarted = (iso: string | null) => rpc<State>('gr_set_started', { p_started_on: iso });
 export const unpair = () => rpc<State>('gr_unpair');
+/** "Trocar de celular": a one-time code (24h) for my seat or my partner's. */
+export const switchMake = (who: 'me' | 'partner') => rpc<{ code: string; expires: string } | ApiError>('gr_transfer_make', { p_who: who });
+export const switchClaim = (code: string) => rpc<State | ApiError>('gr_transfer_claim', { p_code: code });
+/** Win-back: { offer } after 3+ quiet days; claim opens tonight's Modo Picante for free. */
+export const comebackCheck = () => rpc<{ offer: boolean }>('gr_comeback', { p_claim: false });
+export const comebackClaim = () => rpc<State>('gr_comeback', { p_claim: true });
 export const deleteMe = async () => {
   await rpc('gr_delete_me');
   if (!DEMO) await supabase.auth.signOut().catch(() => {});

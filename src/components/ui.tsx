@@ -52,7 +52,7 @@ export function Button({ label, onPress, kind = 'primary', busy, disabled, style
   );
 }
 
-export function Chip({ label, onPress, active }: { label: string; onPress: () => void; active?: boolean }) {
+export function Chip({ label, onPress, active, icon }: { label: string; onPress: () => void; active?: boolean; icon?: IconName }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,7 +62,10 @@ export function Chip({ label, onPress, active }: { label: string; onPress: () =>
         borderColor: active ? colors.cta : colors.hair, backgroundColor: active ? colors.cta : pressed ? colors.surfaceHigh : 'transparent',
       })}
     >
-      <T style={{ color: active ? colors.ctaInk : colors.text, fontSize: 15, fontWeight: active ? '600' : '400' }}>{label}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {icon && <Icon name={icon} size={14} color={active ? colors.ctaInk : colors.muted} />}
+        <T style={{ color: active ? colors.ctaInk : colors.text, fontSize: 15, fontWeight: active ? '600' : '400' }}>{label}</T>
+      </View>
     </Pressable>
   );
 }

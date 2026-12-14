@@ -103,6 +103,9 @@ export default function Comecar() {
               next();
             }} />
             <Muted style={{ fontSize: 13, textAlign: 'center' }}>Ao começar, você confirma que tem 18 anos ou mais e topa o teste fechado do Grudados.</Muted>
+            <Pressable onPress={() => router.push('/voltar')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Muted style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Trocou de celular? Voltar pro seu casal</Muted>
+            </Pressable>
           </View>
         )}
 

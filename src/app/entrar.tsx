@@ -11,7 +11,7 @@ import { OpenInBrowser } from '@/components/OpenInBrowser';
 
 const ERR: Record<string, string> = {
   not_found: 'Esse convite não existe mais. Peça um link novo pro seu amor.',
-  full: 'Esse casal já está completo, com dois celulares. Se for você num celular novo, o casal ainda está no antigo.',
+  full: 'Esse casal já está completo. Se é você num celular novo, peça pro seu amor abrir Ajustes e tocar em "trocou de celular".',
   already_paired: 'Você já está num casal aqui. Desfaça em Ajustes para entrar neste.',
 };
 

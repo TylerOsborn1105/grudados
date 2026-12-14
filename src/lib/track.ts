@@ -7,6 +7,7 @@ import { ensureUser, supabase } from './supabase';
 const REF_KEY = 'gr_ref_v1';
 const FIRST_KEY = 'gr_first_open_v1';
 const JOIN_KEY = 'gr_join_v1';
+const SWITCH_KEY = 'gr_switch_v1';
 let ref: string | null = null;
 let pendingDoor: { door: string; key?: string } | null = null;
 
@@ -24,6 +25,8 @@ export async function captureLinks() {
     const door = q.get('door');
     const key = q.get('key');
     if (door && /^[a-z]{3,12}$/.test(door)) pendingDoor = { door, key: key && /^[0-9a-z-]{1,12}$/.test(key) ? key : undefined };
+    const t = q.get('t');
+    if (t && /^[A-Za-z0-9]{8}$/.test(t)) await AsyncStorage.setItem(SWITCH_KEY, t.toUpperCase()).catch(() => {});
     const j = q.get('j');
     if (j && /^[a-z0-9]{6}$/i.test(j)) {
       await AsyncStorage.setItem(JOIN_KEY, j.toLowerCase()).catch(() => {});
@@ -42,6 +45,9 @@ export async function captureLinks() {
 
 export const getJoinCode = () => AsyncStorage.getItem(JOIN_KEY).catch(() => null);
 export const clearJoinCode = () => AsyncStorage.removeItem(JOIN_KEY).catch(() => {});
+/** A "trocar de celular" code from a link (?t=), until it is claimed. */
+export const getSwitchCode = () => AsyncStorage.getItem(SWITCH_KEY).catch(() => null);
+export const clearSwitchCode = () => AsyncStorage.removeItem(SWITCH_KEY).catch(() => {});
 
 /** The creator code this person arrived with (first touch), if any. */
 export const creatorRef = () => (ref && ref !== 'partner' ? ref : null);
