@@ -85,3 +85,13 @@ export async function promptInstall(): Promise<boolean> {
   deferred = null;
   return outcome === 'accepted';
 }
+
+/**
+ * Android only: an intent link that reopens this exact page (with ?c= and ?j=) in Chrome, so the couple
+ * isn't stranded in Instagram's or TikTok's browser, whose storage the installed app never sees.
+ */
+export function chromeIntent() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || !/android/i.test(navigator.userAgent)) return null;
+  const { host, pathname, search, href } = window.location;
+  return `intent://${host}${pathname}${search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`;
+}

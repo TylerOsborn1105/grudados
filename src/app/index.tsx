@@ -10,7 +10,7 @@ import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, recapYear,
 import { daysSince, monthsLabel, nextMesversario } from '@/lib/dates';
 import { DEMO, demo } from '@/lib/demo';
 import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
-import { inviteLink, openWhatsApp } from '@/lib/share';
+import { copyText, inviteLink, inviteText, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
 import { takePendingDoor, track } from '@/lib/track';
 import { shareWallpaper } from '@/lib/wallpaper';
@@ -84,10 +84,15 @@ function SunCard({ s }: { s: State }) {
 function Invite({ s }: { s: State }) {
   const c = s.couple!;
   const p = c.partnerName || 'seu amor';
+  const [copied, setCopied] = useState(false);
   const share = () => {
-    track('invite_share');
-    openWhatsApp(`Baixei um app pra gente: uma pergunta por dia, e você só vê a minha resposta quando responder a sua 👀💛 ${inviteLink(c.code)}`, 'invite');
+    track('invite_share', { where: 'home' });
+    openWhatsApp(inviteText(c.partnerName, c.code), 'invite');
     if (DEMO) void demo('demo_partner_join', {});
+  };
+  const copy = async () => {
+    track('invite_copy');
+    setCopied(await copyText(inviteText(c.partnerName, c.code)));
   };
   return (
     <Card style={{ gap: 10 }}>
@@ -95,6 +100,9 @@ function Invite({ s }: { s: State }) {
       <T style={{ fontWeight: '600', fontSize: 17 }}>Falta {p} entrar</T>
       <Muted>Mande o convite. Quando {p} entrar, vocês respondem juntos todo dia.</Muted>
       <Button kind="wa" label={`Chamar ${p} no WhatsApp`} onPress={share} />
+      <Pressable onPress={copy} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Muted style={{ textAlign: 'center' }}>{copied ? 'Link copiado. É só colar pra ' + p + '.' : 'Copiar o link'}</Muted>
+      </Pressable>
       {DEMO && <Muted style={{ fontSize: 12 }}>Demonstração: {p} entra sozinho(a) uns segundos depois.</Muted>}
     </Card>
   );
@@ -398,7 +406,8 @@ export default function Home() {
     if (d && state.couple?.paired) router.push({ pathname: '/porta', params: { door: d.door, ...(d.key ? { key: d.key } : {}) } });
   }, [state.couple?.paired]);
   if (!state.couple) return <Redirect href={joinCode ? '/entrar' : '/comecar'} />;
-  if (joinCode && !state.couple.paired) return <Redirect href="/entrar" />;
+  // Your own invite link, opened on your own phone, just brings you home.
+  if (joinCode && joinCode !== state.couple.code && !state.couple.paired) return <Redirect href="/entrar" />;
   const s = state;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>

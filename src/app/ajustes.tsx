@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Button, Card, Muted, Over, T } from '@/components/ui';
 import { deleteMe, isError, setStarted, unpair } from '@/lib/api';
 import { parseBR } from '@/lib/dates';
-import { inviteLink, openWhatsApp } from '@/lib/share';
+import { inviteText, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
 import { colors } from '@/theme';
 
@@ -53,7 +53,7 @@ export default function Ajustes() {
           <Muted>{c.paired ? 'Vocês estão grudados.' : `Esperando ${p} entrar.`}</Muted>
           <Muted>{c.premium ? 'Premium: liberado no teste fechado' : 'Plano grátis'}</Muted>
           {!c.paired && (
-            <Button kind="wa" label="Reenviar convite" onPress={() => openWhatsApp(`Entra no Grudados comigo 💛 ${inviteLink(c.code)}`, 'invite_again')} style={{ marginTop: 8 }} />
+            <Button kind="wa" label="Reenviar convite" onPress={() => openWhatsApp(inviteText(c.partnerName, c.code), 'invite_again')} style={{ marginTop: 8 }} />
           )}
         </Card>
       )}

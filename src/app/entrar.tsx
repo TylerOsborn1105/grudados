@@ -1,32 +1,36 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Mark, Muted, T } from '@/components/ui';
 import { isError, joinCouple, peek, type Peek } from '@/lib/api';
 import { useApp } from '@/lib/state';
 import { clearJoinCode, track } from '@/lib/track';
 import { colors } from '@/theme';
+import { OpenInBrowser } from '@/components/OpenInBrowser';
 
 const ERR: Record<string, string> = {
   not_found: 'Esse convite não existe mais. Peça um link novo pro seu amor.',
-  full: 'Esse casal já está completo.',
+  full: 'Esse casal já está completo, com dois celulares. Se for você num celular novo, o casal ainda está no antigo.',
   already_paired: 'Você já está num casal aqui. Desfaça em Ajustes para entrar neste.',
 };
 
 /** The partner's landing: who called you, then name + 18+, then straight to today's question. */
 export default function Entrar() {
-  const { joinCode, setJoinCode, profile, updateProfile, setState } = useApp();
+  const { joinCode, setJoinCode, profile, updateProfile, state, setState } = useApp();
   const [who, setWho] = useState<Peek | undefined>(undefined);
-  const [name, setName] = useState('');
-  const [age, setAge] = useState(profile.ageOk);
+  // Pre-filled: the name they already gave here, else the one their partner typed for them.
+  const [name, setName] = useState(state.me?.name ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!joinCode) return;
     track('join_view');
-    peek(joinCode).then(setWho).catch(() => setWho(null));
+    peek(joinCode).then((w) => {
+      setWho(w);
+      if (w?.hint) setName((n) => n || w.hint || '');
+    }).catch(() => setWho(null));
   }, [joinCode]);
 
   const go = async () => {
@@ -65,6 +69,7 @@ export default function Entrar() {
         {who === null ? (
           <>
             <H>Esse convite não existe mais.</H>
+            <Muted>Peça pro seu amor mandar o link de novo, ou comece o casal por aqui.</Muted>
             <Button label="Começar um casal novo" onPress={skip} />
           </>
         ) : (
@@ -82,16 +87,15 @@ export default function Entrar() {
                 </View>
               </Card>
             )}
-            <TextInput value={name} onChangeText={setName} placeholder="Seu nome ou apelido" maxLength={24}
-              style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 18, color: colors.text }} />
-            <Pressable onPress={() => setAge(!age)} accessibilityRole="checkbox" style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: age ? colors.cta : colors.muted, backgroundColor: age ? colors.cta : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                {age && <Icon name="check" size={15} color={colors.ctaInk} stroke={2.5} />}
-              </View>
-              <Muted style={{ flex: 1 }}>Tenho 18 anos ou mais e aceito participar do teste fechado do Grudados.</Muted>
-            </Pressable>
+            <OpenInBrowser />
+            <View style={{ gap: 6 }}>
+              <Muted style={{ fontSize: 13 }}>Seu nome</Muted>
+              <TextInput value={name} onChangeText={setName} placeholder="Seu nome ou apelido" maxLength={24} onSubmitEditing={() => name.trim() && go()}
+                style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 18, color: colors.text }} />
+            </View>
             {err && <T style={{ color: colors.danger }}>{err}</T>}
-            <Button label={`Entrar com ${inviter}`} disabled={!name.trim() || !age} busy={busy} onPress={go} />
+            <Button label={`Entrar com ${inviter}`} disabled={!name.trim()} busy={busy} onPress={go} />
+            <Muted style={{ fontSize: 13, textAlign: 'center' }}>Ao entrar, você confirma que tem 18 anos ou mais e topa o teste fechado do Grudados.</Muted>
           </>
         )}
       </ScrollView>

@@ -40,7 +40,7 @@ export type State = {
 };
 
 export type HistoryDay = { day: string; q: number; mine: string; my_reaction: string | null; partner: string | null; partner_reaction: string | null };
-export type Peek = { name: string; full: boolean; answered: boolean } | null;
+export type Peek = { name: string; hint?: string | null; full: boolean; answered: boolean } | null;
 export type ApiError = { error: 'not_found' | 'full' | 'already_paired' | 'length' | 'no_couple' | 'network' | 'no_gifts' };
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {

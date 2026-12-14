@@ -113,7 +113,7 @@ export async function demo(fn: string, args: Record<string, unknown>): Promise<u
       return state(db);
     }
     case 'gr_peek':
-      return { name: 'Ana', full: false, answered: true };
+      return { name: 'Ana', hint: 'Bruno', full: false, answered: true };
     case 'gr_join': {
       db.couple = { code: String(args.p_code), startedOn: '2024-03-09', status: 'namorando', premium: false, paired: true, partnerName: 'Ana', myName: String(args.p_name || 'Você'), iStarted: false, createdDay: today() };
       db.answers = [{ day: today(), q: 0, them: 'Seu jeito de rir alto no meio do bar. Eu pensei: quero essa pessoa por perto.' }];
