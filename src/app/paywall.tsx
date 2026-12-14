@@ -27,7 +27,7 @@ const GIFT: Plan = { id: 'presente_ano', title: '1 ano de presente', price: 'R$ 
 const OFFER: Plan = { id: 'oferta', title: 'Anual com desconto', price: 'R$ 39,90 no 1º ano', note: 'Só agora, só uma vez' };
 
 const PERKS: [IconName, string, string][] = [
-  ['flame', 'Modo Picante liberado', 'Toda noite, quando os dois toparem.'],
+  ['flame', 'Modo Picante liberado', 'Perguntas pra reacender a intimidade, quando os dois toparem.'],
   ['wine', 'Modo encontro completo', 'Todas as perguntas pra noite de vocês, sem limite.'],
   ['sparkles', 'Baralhos novos todo mês', 'Sonhos, planos, à distância, e muito mais.'],
   ['calendar', 'Retrospectiva do mesversário', 'Um resumo do mês de vocês, escrito a partir das respostas.'],

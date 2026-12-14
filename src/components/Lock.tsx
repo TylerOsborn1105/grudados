@@ -41,7 +41,7 @@ export function Lock({ s, d }: { s: State; d: DoorRef }) {
     nudge('ask', { door: d.door, key: d.key });
     const link = typeof window !== 'undefined' ? `${window.location.origin}/?door=${d.door}&key=${d.key}` : '';
     const lines: Record<string, string> = {
-      spicy: 'Amor, bora abrir o Modo Picante hoje? 🔥',
+      spicy: 'Amor, bora abrir o Modo Picante hoje? Umas perguntas só nossas 💛',
       deeper: 'Amor, quero ir mais fundo na pergunta de hoje com você 🌊',
       recap: 'Amor, a retrospectiva do nosso mês tá pronta 🎉',
       milestone: 'Amor, olha o marco que a gente bateu 🏆',

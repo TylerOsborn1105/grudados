@@ -29,7 +29,7 @@ export default function Encontro() {
             <Row key={d.id} icon={d.icon} title={d.title} detail={d.blurb} tag={premium ? undefined : `${d.cards.length}`}
               onPress={() => { track('deck_open', { deck: d.id }); setDeck(d); setI(0); }} />
           ))}
-          <Row icon="flame" title="Modo Picante" detail="Pra esquentar. Só abre se os dois toparem." tag="18+" onPress={() => openDoor(doorRef('spicy', state))} last />
+          <Row icon="flame" title="Modo Picante" detail="Pra reacender a intimidade. Só abre se os dois toparem." tag="18+" onPress={() => openDoor(doorRef('spicy', state))} last />
         </View>
         <Card style={{ backgroundColor: 'transparent' }}>
           <Over>Em breve</Over>

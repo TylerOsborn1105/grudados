@@ -62,7 +62,7 @@ export function door(door: DoorId, s: State, key?: string): DoorRef {
   const day = dayOf(s);
   switch (door) {
     case 'spicy':
-      return { door, key: key ?? day, icon: 'flame', title: 'Modo Picante', teaser: `Perguntas pra esquentar a noite com ${p}. Só abre se os dois toparem.`, price: `${PRICE} esta noite` };
+      return { door, key: key ?? day, icon: 'flame', title: 'Modo Picante', teaser: `Perguntas pra reacender a intimidade com ${p}. Só abre se os dois toparem.`, price: `${PRICE} esta noite` };
     case 'deeper':
       return { door, key: key ?? day, icon: 'waves', title: 'Ir mais fundo', teaser: 'Mais 3 perguntas sobre a resposta de hoje, pra conversar com calma.', price: `${PRICE} hoje` };
     case 'recap': {

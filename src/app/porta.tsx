@@ -52,7 +52,7 @@ function Spicy({ s }: { s: State }) {
       <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
         <Icon name="flame" size={32} color={colors.accent} />
         <H size={26} style={{ textAlign: 'center' }}>Modo Picante</H>
-        <Muted style={{ textAlign: 'center' }}>Perguntas pra provocar, relembrar e esquentar. A gente começa o flerte; o resto é com vocês. Só abre quando os dois toparem.</Muted>
+        <Muted style={{ textAlign: 'center' }}>Perguntas pra reacender a intimidade: relembrar, flertar e se descobrir de novo. Nada explícito, só o começo; o resto é com vocês. Só abre quando os dois toparem.</Muted>
         <Button label="Eu topo" onPress={async () => { setState(await setSpicy(true)); nudge('spicy'); }} style={{ alignSelf: 'stretch' }} />
         <Muted style={{ fontSize: 12 }}>Só para maiores de 18. Dá pra desligar quando quiser.</Muted>
       </Card>
@@ -65,7 +65,7 @@ function Spicy({ s }: { s: State }) {
         <Icon name="hourglass" size={30} color={colors.accent} />
         <H size={24} style={{ textAlign: 'center' }}>Você topou. Falta {p}.</H>
         <Muted style={{ textAlign: 'center' }}>O Modo Picante abre quando {p} topar também.</Muted>
-        <Button kind="wa" label={`Chamar ${p}`} onPress={() => { track('spicy_invite'); openWhatsApp(`Ativei o Modo Picante no Grudados 🔥 Só abre quando você topar também 👀 ${link}`, 'spicy'); }} style={{ alignSelf: 'stretch' }} />
+        <Button kind="wa" label={`Chamar ${p}`} onPress={() => { track('spicy_invite'); openWhatsApp(`Ativei o Modo Picante no Grudados: perguntas pra gente se curtir de um jeito mais íntimo. Só abre quando você topar também 💛 ${link}`, 'spicy'); }} style={{ alignSelf: 'stretch' }} />
       </Card>
     );
   }
