@@ -8,7 +8,7 @@ export const DEMO = !SUPABASE_URL;
 
 type Answer = { day: string; q: number; me?: string; them?: string; myReaction?: string; theirReaction?: string };
 type Db = {
-  couple: null | { code: string; startedOn: string | null; status: string | null; premium: boolean; paired: boolean; partnerName: string; myName: string; iStarted: boolean; createdDay: string;
+  couple: null | { code: string; startedOn: string | null; status: string | null; premium: boolean; paired: boolean; partnerName: string; myName: string; iStarted: boolean; createdDay: string; photoMe?: string | null;
     gifts?: number; giftsUntil?: string | null; giftsGiven?: boolean; unlocks?: string[]; spicyMe?: boolean; partnerSpicy?: boolean };
   answers: Answer[];
 };
@@ -159,6 +159,11 @@ export async function demo(fn: string, args: Record<string, unknown>): Promise<u
       await save(db);
       return state(db);
     }
+    case 'gr_photos':
+      return { me: db.couple?.photoMe ?? null, partner: null };
+    case 'gr_set_photo':
+      if (db.couple) { db.couple.photoMe = (args.p_photo as string) ?? null; await save(db); }
+      return { me: db.couple?.photoMe ?? null, partner: null };
     case 'gr_set_started':
       if (db.couple) { db.couple.startedOn = (args.p_started_on as string) ?? null; await save(db); }
       return state(db);

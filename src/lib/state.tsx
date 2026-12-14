@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { getState, type State } from './api';
+import { getState, photos as getPhotos, type Photos, type State } from './api';
 import { DEMO, onDemoChange } from './demo';
 import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { ensureUser } from './supabase';
@@ -21,6 +21,8 @@ type AppState = {
   /** Night palette: after 20h, or while a screen forces it (Modo Picante). */
   night: boolean;
   forceNight: (on: boolean) => void;
+  photos: Photos;
+  setPhotos: (p: Photos) => void;
 };
 
 const Ctx = createContext<AppState | null>(null);
@@ -31,6 +33,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const latest = useRef(profile);
   const [state, setState] = useState<State>({ couple: null });
   const [joinCode, setJoinCode] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Photos>({ me: null, partner: null });
+  const photosAt = useRef(0);
   const [nightHour, setNightHour] = useState(isNightHour());
   const [forced, forceNight] = useState(false);
   const night = forced || nightHour;
@@ -43,7 +47,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      setState(await getState());
+      const s = await getState();
+      setState(s);
+      // Photos are ~10 KB each: fetch at most every 2 minutes, not on every 20s poll.
+      if (s.couple && Date.now() - photosAt.current > 120000) {
+        photosAt.current = Date.now();
+        getPhotos().then(setPhotos).catch(() => {});
+      }
     } catch {
       /* offline: keep what we have */
     }
@@ -92,7 +102,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ loading, profile, updateProfile, state, setState, refresh, joinCode, setJoinCode, night, forceNight }}>
+    <Ctx.Provider value={{ loading, profile, updateProfile, state, setState, refresh, joinCode, setJoinCode, night, forceNight, photos, setPhotos }}>
       {children}
     </Ctx.Provider>
   );

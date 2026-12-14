@@ -2,7 +2,7 @@ import { Link, Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, H, Icon, Mark, Muted, Over, Ribbon, Row, T, TabBar, type IconName } from '@/components/ui';
+import { Button, Card, H, Icon, Muted, Over, Ribbon, Row, T, TabBar, type IconName } from '@/components/ui';
 import { guessFor, isGuessDay, parseGuess } from '@/content/doors';
 import { DAILY } from '@/content/questions';
 import { answer, history, isError, react, type HistoryDay, type State } from '@/lib/api';
@@ -14,6 +14,7 @@ import { useApp } from '@/lib/state';
 import { takePendingDoor, track } from '@/lib/track';
 import { shareWallpaper } from '@/lib/wallpaper';
 import { enablePush, nudge, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
+import { Avatars, FadeUp, Reveal, Sun } from '@/components/Couple';
 import { colors } from '@/theme';
 
 // Stored as emoji (unchanged data); shown as line icons.
@@ -42,30 +43,39 @@ function Bubble({ who, text, mine, reaction }: { who: string; text: string; mine
   );
 }
 
-function Counter({ s }: { s: State }) {
+/** Top of Hoje: both faces, names, days together. */
+function Header({ s }: { s: State }) {
   const c = s.couple!;
   const days = daysSince(c.startedOn);
   const mes = nextMesversario(c.startedOn);
+  const line = [
+    days !== null ? `${days.toLocaleString('pt-BR')} ${days === 1 ? 'dia' : 'dias'} juntos` : null,
+    mes ? (mes.inDays === 0 ? `mesversário de ${monthsLabel(mes.months)} hoje` : `mesversário em ${mes.inDays} ${mes.inDays === 1 ? 'dia' : 'dias'}`) : null,
+  ].filter(Boolean).join(' · ');
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <T style={{ fontWeight: '600', fontSize: 15 }}>{s.me?.name}{c.partnerName ? ` & ${c.partnerName}` : ''}</T>
-        {!!s.streak && s.streak > 0 && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Icon name="flame" size={15} color={colors.accent} />
-            <T style={{ fontWeight: '600', fontSize: 14, color: colors.accent }}>{s.streak} {s.streak === 1 ? 'dia' : 'dias'} seguidos</T>
-          </View>
-        )}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Avatars size={50} />
+      <View style={{ flex: 1 }}>
+        <T style={{ fontWeight: '700', fontSize: 16 }} numberOfLines={1}>{s.me?.name}{c.partnerName ? ` & ${c.partnerName}` : ''}</T>
+        {!!line && <T style={{ fontSize: 13.5, lineHeight: 18, color: colors.text, opacity: 0.75 }} numberOfLines={1}>{line}</T>}
       </View>
-      {days !== null && (
-        <View style={{ gap: 0, marginTop: 4 }}>
-          <H size={64} style={{ letterSpacing: -1.5 }}>{days.toLocaleString('pt-BR')}</H>
-          <Over style={{ color: colors.text }}>dias juntos</Over>
-        </View>
-      )}
-      {mes && (
-        <Muted>{mes.inDays === 0 ? `Hoje é mesversário de ${monthsLabel(mes.months)}` : `Mesversário de ${monthsLabel(mes.months)} em ${mes.inDays} ${mes.inDays === 1 ? 'dia' : 'dias'}`}</Muted>
-      )}
+      <Link href="/ajustes" asChild><Pressable accessibilityRole="button" accessibilityLabel="Ajustes" style={{ padding: 6 }}><Icon name="settings" size={22} color={colors.text} /></Pressable></Link>
+    </View>
+  );
+}
+
+/** The streak as a sunrise. */
+function SunCard({ s }: { s: State }) {
+  if (!s.couple?.paired) return null;
+  const n = s.streak ?? 0;
+  const left = Math.max(0, 30 - n);
+  return (
+    <View style={{ alignItems: 'center', gap: 6 }}>
+      <Sun streak={n} />
+      <T style={{ fontWeight: '600' }}>{n === 0 ? 'O sol de vocês ainda não nasceu' : n === 1 ? '1 dia seguido' : `${n} dias seguidos`}</T>
+      <Muted style={{ textAlign: 'center', fontSize: 13 }}>
+        {n === 0 ? 'Ele sobe um pouco a cada dia que os dois respondem.' : left > 0 ? `Ele sobe a cada dia que os dois respondem. Faltam ${left} pro sol inteiro.` : 'Sol inteiro. Agora é manter aceso.'}
+      </Muted>
     </View>
   );
 }
@@ -124,7 +134,7 @@ function Today({ s }: { s: State }) {
   };
 
   return (
-    <Card style={{ gap: 16, padding: 22 }}>
+    <Card style={[{ gap: 16, padding: 22 }, { boxShadow: `0 24px 60px -18px ${colors.pink}66, 0 12px 40px -24px ${colors.sun}99` } as object]}>
       <Over>{g ? `Dia de adivinhar · você conhece ${p}?` : 'Pergunta de hoje'}</Over>
       <H size={27}>{q}</H>
 
@@ -170,12 +180,14 @@ function Today({ s }: { s: State }) {
 
       {t.mine && t.partner && (
         <>
-          {g ? <GuessReveal s={s} /> : (
-            <>
-              <Bubble who="Você" text={t.mine} mine reaction={t.partnerReaction} />
-              <Bubble who={p} text={t.partner} reaction={t.myReaction} />
-            </>
-          )}
+          <Reveal day={t.day}>
+            {g ? <GuessReveal s={s} /> : (
+              <View style={{ gap: 12 }}>
+                <Bubble who="Você" text={t.mine} mine reaction={t.partnerReaction} />
+                <Bubble who={p} text={t.partner} reaction={t.myReaction} />
+              </View>
+            )}
+          </Reveal>
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
             {REACTIONS.map(({ e, icon, label }) => {
               const on = t.myReaction === e;
@@ -366,19 +378,13 @@ export default function Home() {
       <View style={{ flex: 1 }}>
       <Ribbon height={260} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 14, paddingBottom: 32, gap: 22, maxWidth: 520, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Mark size={22} />
-            <H size={20}>grudados</H>
-          </View>
-          <Link href="/ajustes" asChild><Pressable accessibilityRole="button" accessibilityLabel="Ajustes" style={{ padding: 6 }}><Icon name="settings" size={22} color={colors.text} /></Pressable></Link>
-        </View>
-        <View style={{ height: 96 }} />
-        <Counter s={s} />
-        <Gifts s={s} />
+        <FadeUp><Header s={s} /></FadeUp>
+        <View style={{ height: 18 }} />
+        <FadeUp delay={120}><Today s={s} /></FadeUp>
         {!s.couple!.paired && <Invite s={s} />}
+        <Gifts s={s} />
         <Rescue s={s} />
-        <Today s={s} />
+        <SunCard s={s} />
         <Week s={s} />
         <GiftBanner s={s} />
         <View style={{ gap: 4 }}>

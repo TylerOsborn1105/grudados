@@ -94,7 +94,7 @@ export function Ribbon({ height = 260 }: { height?: number }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: height * 1.6, overflow: 'hidden' }}>
       <View style={[{ position: 'absolute', top: -height * 0.75, left: 0, width: '100%', height },
-        web({ backgroundImage: ribbon(), transform: 'skewY(12deg)', transformOrigin: 'top left', opacity: colors.night ? 0.92 : 1 })]} />
+        web({ backgroundImage: ribbon(), backgroundSize: '180% 180%', animation: 'grDrift 14s ease-in-out infinite alternate', transform: 'skewY(12deg)', transformOrigin: 'top left', opacity: colors.night ? 0.92 : 1 })]} />
     </View>
   );
 }
