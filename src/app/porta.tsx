@@ -2,9 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Lock } from '@/components/Lock';
-import { Button, Card, H, Muted, T } from '@/components/ui';
+import { Button, Card, Chip, H, Muted, T } from '@/components/ui';
 import { answerText, questionFor } from '@/content/day';
-import { DEEPER, MILESTONE_QS, SPICY, SPICY_FREE } from '@/content/doors';
+import { DEEPER, MILESTONE_QS, SPICY, SPICY_FREE, SPICY_LEVELS } from '@/content/doors';
 import { history, setSpicy, type HistoryDay, type State } from '@/lib/api';
 import { daysSince } from '@/lib/dates';
 import { door as doorRef, isOpen, type DoorId } from '@/lib/doors';
@@ -34,7 +34,6 @@ function Cards({ cards, free, open, lock }: { cards: string[]; free: number; ope
 /** Spicy mode only opens when both said yes: consent first, and the wait builds curiosity. */
 function Spicy({ s }: { s: State }) {
   const { setState } = useApp();
-  const d = doorRef('spicy', s);
   const p = s.couple?.partnerName || 'seu amor';
   const me = !!s.me?.spicy;
   const them = !!s.couple?.partnerSpicy;
@@ -60,7 +59,21 @@ function Spicy({ s }: { s: State }) {
       </Card>
     );
   }
-  return <Cards cards={SPICY} free={SPICY_FREE} open={isOpen(s, 'spicy', d.key)} lock={<Lock s={s} d={d} />} />;
+  return <SpicyLevels s={s} />;
+}
+
+function SpicyLevels({ s }: { s: State }) {
+  const d = doorRef('spicy', s);
+  const [lv, setLv] = useState(0);
+  const L = SPICY_LEVELS[lv];
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {SPICY_LEVELS.map((l, i) => <Chip key={l.id} label={`${l.emoji} ${l.title}`} active={i === lv} onPress={() => { track('spicy_level', { level: l.id }); setLv(i); }} />)}
+      </View>
+      <Cards key={L.id} cards={SPICY.slice(L.from, L.to)} free={SPICY_FREE} open={isOpen(s, 'spicy', d.key)} lock={<Lock s={s} d={d} />} />
+    </View>
+  );
 }
 
 function Recap({ s, monthKey }: { s: State; monthKey: string }) {

@@ -43,7 +43,7 @@ export default function Encontro() {
         </Pressable>
         <Card style={{ backgroundColor: colors.surfaceHigh, borderColor: colors.surfaceHigh }}>
           <T style={{ fontWeight: '700' }}>Em breve</T>
-          <Muted>À distância · Dia dos Namorados</Muted>
+          <Muted>Dia dos Namorados · Viagem a dois · Primeiro ano juntos</Muted>
         </Card>
       </ScrollView>
     );
