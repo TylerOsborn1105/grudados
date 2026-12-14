@@ -8,6 +8,10 @@ const REF_KEY = 'gr_ref_v1';
 const FIRST_KEY = 'gr_first_open_v1';
 const JOIN_KEY = 'gr_join_v1';
 let ref: string | null = null;
+let pendingDoor: { door: string; key?: string } | null = null;
+
+/** A door from a "pedir pro amor" link (?door=spicy&key=2026-12-14), handed to the home screen once. */
+export const takePendingDoor = () => { const d = pendingDoor; pendingDoor = null; return d; };
 
 /** Reads ?c=creator (first touch, kept forever) and ?j=couple-code (the partner's invite). */
 export async function captureLinks() {
@@ -17,6 +21,9 @@ export async function captureLinks() {
     const q = new URLSearchParams(window.location.search);
     const c = q.get('c');
     if (c && /^[a-z0-9_-]{2,30}$/i.test(c)) fromUrl = c.toLowerCase();
+    const door = q.get('door');
+    const key = q.get('key');
+    if (door && /^[a-z]{3,12}$/.test(door)) pendingDoor = { door, key: key && /^[0-9a-z-]{1,12}$/.test(key) ? key : undefined };
     const j = q.get('j');
     if (j && /^[a-z0-9]{6}$/i.test(j)) {
       await AsyncStorage.setItem(JOIN_KEY, j.toLowerCase()).catch(() => {});

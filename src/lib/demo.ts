@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isGuessDay } from '@/content/doors';
 import { SUPABASE_URL } from './config';
 
 // Demo mode: with no Supabase configured, the whole app runs in the browser against a pretend partner,
@@ -7,7 +8,8 @@ export const DEMO = !SUPABASE_URL;
 
 type Answer = { day: string; q: number; me?: string; them?: string; myReaction?: string; theirReaction?: string };
 type Db = {
-  couple: null | { code: string; startedOn: string | null; status: string | null; premium: boolean; paired: boolean; partnerName: string; myName: string; iStarted: boolean; createdDay: string };
+  couple: null | { code: string; startedOn: string | null; status: string | null; premium: boolean; paired: boolean; partnerName: string; myName: string; iStarted: boolean; createdDay: string;
+    gifts?: number; giftsUntil?: string | null; giftsGiven?: boolean; unlocks?: string[]; spicyMe?: boolean; partnerSpicy?: boolean };
   answers: Answer[];
 };
 
@@ -52,8 +54,13 @@ function state(db: Db) {
     else break;
   }
   return {
-    me: { name: c.myName },
-    couple: { code: c.code, startedOn: c.startedOn, status: c.status, premium: c.premium, paired: c.paired, partnerName: c.partnerName, iStarted: c.iStarted, createdDay: c.createdDay },
+    me: { name: c.myName, spicy: !!c.spicyMe },
+    couple: {
+      code: c.code, startedOn: c.startedOn, status: c.status, premium: c.premium, paired: c.paired, partnerName: c.partnerName, iStarted: c.iStarted, createdDay: c.createdDay,
+      starterName: c.iStarted ? c.myName : c.partnerName, partnerSpicy: !!c.partnerSpicy,
+      gifts: c.giftsUntil && Date.parse(c.giftsUntil) > Date.now() ? c.gifts ?? 0 : 0, giftsUntil: c.giftsUntil ?? null, giftsGiven: !!c.giftsGiven, unlocks: c.unlocks ?? [],
+    },
+    rescue: null,
     today: {
       day: d, q: daysBetween(c.createdDay, d), mine: a?.me ?? null, myReaction: a?.myReaction ?? null,
       partnerAnswered: !!a?.them, partner: a?.me ? a?.them ?? null : null, partnerReaction: a?.me ? a?.theirReaction ?? null : null,
@@ -72,7 +79,7 @@ function partnerAnswersSoon() {
     let a = db.answers.find((x) => x.day === d);
     if (!a) { a = { day: d, q: daysBetween(db.couple.createdDay, d) }; db.answers.push(a); }
     if (a.them) return;
-    a.them = PARTNER_LINES[a.q % PARTNER_LINES.length];
+    a.them = isGuessDay(a.q) ? JSON.stringify({ me: a.q % 4, guess: (a.q + 1) % 4 }) : PARTNER_LINES[a.q % PARTNER_LINES.length];
     await save(db);
   }, 5000);
 }
@@ -132,6 +139,34 @@ export async function demo(fn: string, args: Record<string, unknown>): Promise<u
         .map((a) => ({ day: a.day, q: a.q, mine: a.me, my_reaction: a.myReaction ?? null, partner: a.them ?? null, partner_reaction: a.theirReaction ?? null }));
     case 'gr_premium':
       if (db.couple) { db.couple.premium = true; await save(db); }
+      return state(db);
+    case 'gr_welcome_gifts':
+      if (db.couple && !db.couple.giftsGiven) {
+        Object.assign(db.couple, { gifts: 3, giftsUntil: new Date(Date.now() + 7 * 86400000).toISOString(), giftsGiven: true });
+        await save(db);
+      }
+      return state(db);
+    case 'gr_unlock': {
+      if (!db.couple) return { error: 'no_couple' };
+      const k = `${args.p_door}:${args.p_key}`;
+      db.couple.unlocks = db.couple.unlocks ?? [];
+      if (db.couple.unlocks.includes(k)) return state(db);
+      if (args.p_via === 'gift') {
+        if (!state(db).couple?.gifts) return { error: 'no_gifts' };
+        db.couple.gifts = (db.couple.gifts ?? 0) - 1;
+      }
+      db.couple.unlocks.push(k);
+      await save(db);
+      return state(db);
+    }
+    case 'gr_spicy':
+      if (db.couple) {
+        db.couple.spicyMe = !!args.p_on;
+        await save(db);
+        if (db.couple.spicyMe && !db.couple.partnerSpicy) {
+          setTimeout(async () => { const d2 = await load(); if (d2.couple) { d2.couple.partnerSpicy = true; await save(d2); } }, 4000);
+        }
+      }
       return state(db);
     case 'gr_unpair':
     case 'gr_delete_me':

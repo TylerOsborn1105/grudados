@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Mark, Muted, T } from '@/components/ui';
-import { tapPremium } from '@/lib/api';
+import { isError, tapPremium, unlock, welcomeGifts } from '@/lib/api';
+import { door as doorRef, type DoorId } from '@/lib/doors';
+import { inviteLink, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { colors } from '@/theme';
@@ -18,10 +20,11 @@ const PLANS: Plan[] = [
   { id: 'mensal', title: 'Mensal', price: 'R$ 14,90/mês', note: 'Cancele quando quiser' },
   { id: 'pix_ano', title: '1 ano no Pix', price: 'R$ 59,90', note: 'Pagamento único, sem renovação' },
 ];
-const TONIGHT: Plan = { id: 'noite', title: 'Só hoje à noite', price: 'R$ 4,90', note: 'Modo encontro liberado por 24 horas, no Pix' };
+const GIFT: Plan = { id: 'presente_ano', title: '1 ano de presente', price: 'R$ 59,90', note: 'No Pix. A gente avisa no WhatsApp de um jeito bonito.', badge: 'Presente' };
 const OFFER: Plan = { id: 'oferta', title: 'Anual com desconto', price: 'R$ 39,90 no 1º ano', note: 'Só agora, só uma vez' };
 
 const PERKS = [
+  ['🔥', 'Modo Picante liberado', 'Toda noite, quando os dois toparem.'],
   ['🕯️', 'Modo encontro completo', 'Todas as perguntas pra noite de vocês, sem limite.'],
   ['✨', 'Baralhos novos todo mês', 'Sonhos, planos, à distância, e muito mais.'],
   ['🎉', 'Retrospectiva do mesversário', 'Um resumo do mês de vocês, escrito a partir das respostas.'],
@@ -29,45 +32,62 @@ const PERKS = [
 ];
 
 export default function Paywall() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
-  const { state, setState, profile, updateProfile } = useApp();
-  const fromDeck = from === 'deck';
-  const [pick, setPick] = useState(fromDeck ? TONIGHT.id : 'anual');
-  const [mode, setMode] = useState<'plans' | 'offer' | 'done'>('plans');
+  const { from, door, key } = useLocalSearchParams<{ from?: string; door?: string; key?: string }>();
+  const { state, setState } = useApp();
+  const onboarding = from === 'onboarding';
+  const gifting = from === 'gift';
+  const single = from === 'door' && door ? doorRef(door as DoorId, state, key) : null;
+  const SINGLE: Plan | null = single ? { id: 'single', title: single.title, price: 'R$ 4,90', note: 'Só desta vez, no Pix' } : null;
+  const plans = gifting ? [GIFT, ...PLANS] : SINGLE ? [SINGLE, ...PLANS] : PLANS;
+  const [pick, setPick] = useState(plans[0].id);
+  const [mode, setMode] = useState<'plans' | 'gifts' | 'done'>('plans');
   const [busy, setBusy] = useState(false);
+  // The onboarding wall is hard: the close button only shows after a few seconds (Candle does the same).
+  const [canClose, setCanClose] = useState(!onboarding);
   const partner = state.couple?.partnerName || 'seu amor';
 
-  useEffect(() => { track('paywall_view', { from: from ?? 'unknown' }); }, [from]);
+  useEffect(() => { track('paywall_view', { from: from ?? 'unknown', door: door ?? null }); }, [from, door]);
+  useEffect(() => {
+    if (!onboarding) return;
+    const t = setTimeout(() => setCanClose(true), 4000);
+    return () => clearTimeout(t);
+  }, [onboarding]);
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const close = async () => {
-    if (mode === 'plans' && from === 'onboarding' && !profile.offerSeen) {
-      await updateProfile({ offerSeen: true });
-      track('offer_view');
-      setMode('offer');
+    track('paywall_close', { from: from ?? 'unknown', mode });
+    if (mode === 'plans' && onboarding && !state.couple?.giftsGiven) {
+      setState(await welcomeGifts());
+      track('gifts_view');
+      setMode('gifts');
       return;
     }
-    track('paywall_close', { from: from ?? 'unknown', mode });
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
+    leave();
   };
 
   const buy = async (plan: string) => {
     setBusy(true);
     try {
-      setState(await tapPremium(plan));
+      if (plan === 'single' && single) {
+        const r = await unlock(single.door, single.key, 'buy');
+        if (!isError(r)) setState(r);
+      } else {
+        setState(await tapPremium(plan));
+      }
       setMode('done');
     } finally {
       setBusy(false);
     }
   };
 
-  const plans = fromDeck ? [TONIGHT, ...PLANS] : PLANS;
+  const giftUntil = state.couple?.giftsUntil ? new Date(state.couple.giftsUntil).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) : 'daqui a 7 dias';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: 22, gap: 16, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
-        {mode !== 'done' && (
-          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Fechar" style={{ alignSelf: 'flex-end', padding: 6 }}>
+        {mode === 'plans' && (
+          <Pressable onPress={close} disabled={!canClose} accessibilityRole="button" accessibilityLabel="Fechar" style={{ alignSelf: 'flex-end', padding: 6, opacity: canClose ? 1 : 0 }}>
             <T style={{ fontSize: 22, color: colors.muted }}>✕</T>
           </Pressable>
         )}
@@ -75,7 +95,10 @@ export default function Paywall() {
         {mode === 'plans' && (
           <>
             <Mark size={40} />
-            <H size={30}>{fromDeck ? 'A noite tá só começando 🕯️' : `Grudados Premium pra você e ${partner}`}</H>
+            <H size={30}>
+              {gifting ? `Dê o Grudados de presente pra ${partner} 🎁` : single ? `${single.emoji} ${single.title}` : `Grudados Premium pra você e ${partner}`}
+            </H>
+            {single && <Muted>{single.teaser}</Muted>}
             <View style={{ gap: 12 }}>
               {PERKS.map(([e, t, d]) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 12 }}>
@@ -109,33 +132,40 @@ export default function Paywall() {
                 );
               })}
             </View>
-            <Button label={pick === 'anual' ? 'Começar 3 dias grátis' : 'Continuar'} busy={busy} onPress={() => buy(pick)} />
+            <Button label={pick === 'anual' ? 'Começar 3 dias grátis' : pick === 'presente_ano' ? 'Dar de presente' : 'Continuar'} busy={busy} onPress={() => buy(pick)} />
             <Muted style={{ textAlign: 'center', fontSize: 13 }}>Teste fechado: nada é cobrado agora.</Muted>
           </>
         )}
 
-        {mode === 'offer' && (
+        {mode === 'gifts' && (
           <View style={{ gap: 16, paddingTop: 30 }}>
-            <T style={{ fontSize: 44, textAlign: 'center' }}>🎁</T>
-            <H size={30} style={{ textAlign: 'center' }}>Espera! Um presente pra vocês dois</H>
-            <Card style={{ alignItems: 'center', gap: 6, borderColor: colors.accent, borderWidth: 2 }}>
-              <Muted style={{ textDecorationLine: 'line-through' }}>R$ 59,90</Muted>
-              <T style={{ fontSize: 34, fontWeight: '800', color: colors.accent }}>R$ 39,90</T>
-              <T>no primeiro ano · vale pro casal</T>
-            </Card>
-            <Button label="Quero o desconto" busy={busy} onPress={() => buy(OFFER.id)} />
-            <Pressable onPress={close}><Muted style={{ textAlign: 'center' }}>Agora não</Muted></Pressable>
+            <T style={{ fontSize: 52, textAlign: 'center' }}>🎁🎁🎁</T>
+            <H size={30} style={{ textAlign: 'center' }}>3 presentes pra vocês começarem</H>
+            <T style={{ textAlign: 'center', fontSize: 17, color: colors.muted }}>
+              Usem pra abrir o que quiserem: uma noite no Modo Picante, ir mais fundo numa pergunta, salvar a sequência. Valem até {giftUntil}.
+            </T>
+            <Button label="Oba! Bora" onPress={leave} />
+            <Pressable onPress={() => buy(OFFER.id)} accessibilityRole="button">
+              <Card style={{ alignItems: 'center', gap: 4, borderColor: colors.accent, borderWidth: 1 }}>
+                <Muted>Ou o Premium inteiro, só agora:</Muted>
+                <T style={{ fontWeight: '800' }}><T style={{ textDecorationLine: 'line-through', color: colors.muted, fontWeight: '400' }}>R$ 59,90</T>  R$ 39,90 no 1º ano</T>
+              </Card>
+            </Pressable>
           </View>
         )}
 
         {mode === 'done' && (
           <View style={{ gap: 16, paddingTop: 40, alignItems: 'center' }}>
-            <T style={{ fontSize: 48 }}>💛</T>
-            <H size={30} style={{ textAlign: 'center' }}>Premium liberado pros dois!</H>
+            <T style={{ fontSize: 48 }}>{gifting ? '🎁' : '💛'}</T>
+            <H size={30} style={{ textAlign: 'center' }}>{gifting ? `Presente pronto pra ${partner}!` : single ? 'Liberado pros dois!' : 'Premium liberado pros dois!'}</H>
             <T style={{ textAlign: 'center', fontSize: 17, color: colors.muted }}>
-              Como vocês estão no teste fechado do Grudados, não cobramos nada: o Premium é presente nosso. Obrigado por topar!
+              Como vocês estão no teste fechado do Grudados, não cobramos nada: é presente nosso. Obrigado por topar!
             </T>
-            <Button label="Continuar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ alignSelf: 'stretch' }} />
+            {gifting && state.couple && (
+              <Button kind="wa" label={`Contar pra ${partner} no WhatsApp`} style={{ alignSelf: 'stretch' }}
+                onPress={() => openWhatsApp(`Te dei um presente 🎁 1 ano de Grudados pra gente, com tudo liberado 💛 ${state.couple!.paired && typeof window !== 'undefined' ? window.location.origin : inviteLink(state.couple!.code)}`, 'gift')} />
+            )}
+            <Button label="Continuar" onPress={leave} style={{ alignSelf: 'stretch' }} />
           </View>
         )}
       </ScrollView>

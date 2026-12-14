@@ -1,0 +1,158 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { Lock } from '@/components/Lock';
+import { Button, Card, H, Muted, T } from '@/components/ui';
+import { answerText, questionFor } from '@/content/day';
+import { DEEPER, MILESTONE_QS, SPICY, SPICY_FREE } from '@/content/doors';
+import { history, setSpicy, type HistoryDay, type State } from '@/lib/api';
+import { daysSince } from '@/lib/dates';
+import { door as doorRef, isOpen, type DoorId } from '@/lib/doors';
+import { openWhatsApp } from '@/lib/share';
+import { useApp } from '@/lib/state';
+import { track } from '@/lib/track';
+import { colors } from '@/theme';
+
+const DOORS: DoorId[] = ['spicy', 'deeper', 'recap', 'milestone', 'rescue', 'deck'];
+
+function Cards({ cards, free, open, lock }: { cards: string[]; free: number; open: boolean; lock: React.ReactNode }) {
+  const [i, setI] = useState(0);
+  const locked = !open && i >= free;
+  return (
+    <View style={{ gap: 14 }}>
+      {locked ? lock : (
+        <Card style={{ minHeight: 240, justifyContent: 'center', padding: 26 }}>
+          <Muted style={{ textAlign: 'center', marginBottom: 12 }}>{i + 1}/{cards.length}</Muted>
+          <H size={26} style={{ textAlign: 'center' }}>{cards[i]}</H>
+        </Card>
+      )}
+      {!locked && <Button label={i + 1 < cards.length ? 'Próxima' : 'Do começo'} onPress={() => setI((i + 1) % cards.length)} />}
+    </View>
+  );
+}
+
+/** Spicy mode only opens when both said yes: consent first, and the wait builds curiosity. */
+function Spicy({ s }: { s: State }) {
+  const { setState } = useApp();
+  const d = doorRef('spicy', s);
+  const p = s.couple?.partnerName || 'seu amor';
+  const me = !!s.me?.spicy;
+  const them = !!s.couple?.partnerSpicy;
+  if (!me) {
+    return (
+      <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
+        <T style={{ fontSize: 40 }}>🔥</T>
+        <H size={26} style={{ textAlign: 'center' }}>Modo Picante</H>
+        <Muted style={{ textAlign: 'center' }}>Perguntas pra provocar, relembrar e esquentar. A gente começa o flerte; o resto é com vocês. Só abre quando os dois toparem.</Muted>
+        <Button label="Eu topo 🔥" onPress={async () => setState(await setSpicy(true))} style={{ alignSelf: 'stretch' }} />
+        <Muted style={{ fontSize: 12 }}>Só para maiores de 18. Dá pra desligar quando quiser.</Muted>
+      </Card>
+    );
+  }
+  if (!them) {
+    const link = typeof window !== 'undefined' ? `${window.location.origin}/?door=spicy` : '';
+    return (
+      <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
+        <T style={{ fontSize: 40 }}>⏳🔥</T>
+        <H size={24} style={{ textAlign: 'center' }}>Você topou. Falta {p}.</H>
+        <Muted style={{ textAlign: 'center' }}>O Modo Picante abre quando {p} topar também.</Muted>
+        <Button kind="wa" label={`Chamar ${p}`} onPress={() => { track('spicy_invite'); openWhatsApp(`Ativei o Modo Picante no Grudados 🔥 Só abre quando você topar também 👀 ${link}`, 'spicy'); }} style={{ alignSelf: 'stretch' }} />
+      </Card>
+    );
+  }
+  return <Cards cards={SPICY} free={SPICY_FREE} open={isOpen(s, 'spicy', d.key)} lock={<Lock s={s} d={d} />} />;
+}
+
+function Recap({ s, monthKey }: { s: State; monthKey: string }) {
+  const [days, setDays] = useState<HistoryDay[] | null>(null);
+  useEffect(() => { history().then(setDays).catch(() => setDays([])); }, []);
+  if (!days) return <Muted>Montando a retrospectiva…</Muted>;
+  // The month of answers leading up to this mesversário (key is its YYYY-MM), up to today.
+  const startD = new Date(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)) - 2, 28);
+  const start = `${startD.getFullYear()}-${String(startD.getMonth() + 1).padStart(2, '0')}-${String(startD.getDate()).padStart(2, '0')}`;
+  const end = `${monthKey}-31`;
+  const month = days.filter((d) => d.day >= start && d.day <= end);
+  const both = month.filter((d) => d.partner);
+  const reactions = month.flatMap((d) => [d.my_reaction, d.partner_reaction]).filter(Boolean) as string[];
+  const top = Object.entries(reactions.reduce<Record<string, number>>((a, r) => ({ ...a, [r]: (a[r] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const loved = both.filter((d) => ['❤️', '🥹'].includes(d.my_reaction ?? '') || ['❤️', '🥹'].includes(d.partner_reaction ?? '')).slice(0, 3);
+  const p = s.couple?.partnerName || 'Seu amor';
+  return (
+    <View style={{ gap: 14 }}>
+      <Card style={{ alignItems: 'center', gap: 6 }}>
+        <T style={{ fontSize: 44, fontWeight: '800', color: colors.accent }}>{both.length}</T>
+        <T style={{ fontWeight: '700' }}>{both.length === 1 ? 'pergunta respondida juntos' : 'perguntas respondidas juntos'}</T>
+        {top && <Muted>Reação do mês: {top}</Muted>}
+        {!!s.streak && <Muted>Sequência atual: 🔥 {s.streak}</Muted>}
+      </Card>
+      {(loved.length ? loved : both.slice(0, 3)).map((d) => (
+        <Card key={d.day} style={{ gap: 8 }}>
+          <T style={{ fontWeight: '700' }}>{questionFor(d.q)}</T>
+          <T><T style={{ fontWeight: '700' }}>Você: </T>{answerText(d.q, d.mine)}</T>
+          <T><T style={{ fontWeight: '700' }}>{p}: </T>{answerText(d.q, d.partner)}</T>
+        </Card>
+      ))}
+      {both.length === 0 && <Muted>Quando vocês responderem juntos, o mês de vocês aparece aqui.</Muted>}
+    </View>
+  );
+}
+
+export default function Porta() {
+  const params = useLocalSearchParams<{ door?: string; key?: string }>();
+  const { state } = useApp();
+  const id = (DOORS.includes(params.door as DoorId) ? params.door : 'deeper') as DoorId;
+  if (!state.couple) return null;
+  const s = state;
+  const d = doorRef(id, s, params.key || undefined);
+  const open = isOpen(s, id, d.key);
+
+  let body: React.ReactNode;
+  if (id === 'spicy') body = <Spicy s={s} />;
+  else if (!open) body = <Lock s={s} d={d} />;
+  else if (id === 'deeper') {
+    const q = s.today?.q ?? 0;
+    body = (
+      <View style={{ gap: 12 }}>
+        <Muted>Sobre: {questionFor(q)}</Muted>
+        {[0, 1, 2].map((k) => (
+          <Card key={k}><H size={22}>{DEEPER[(q * 3 + k) % DEEPER.length]}</H></Card>
+        ))}
+        <Muted style={{ textAlign: 'center' }}>Conversem com calma. Sem resposta certa.</Muted>
+      </View>
+    );
+  } else if (id === 'recap') body = <Recap s={s} monthKey={d.key} />;
+  else if (id === 'milestone') {
+    body = (
+      <View style={{ gap: 12 }}>
+        <Card style={{ alignItems: 'center' }}>
+          <T style={{ fontSize: 44, fontWeight: '800', color: colors.accent }}>{(daysSince(s.couple!.startedOn) ?? Number(d.key)).toLocaleString('pt-BR')}</T>
+          <T style={{ fontWeight: '700' }}>dias juntos 🏆</T>
+        </Card>
+        {MILESTONE_QS.map((q) => <Card key={q}><H size={22}>{q}</H></Card>)}
+      </View>
+    );
+  } else if (id === 'rescue') {
+    body = (
+      <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 26 }}>
+        <T style={{ fontSize: 44 }}>🔥</T>
+        <H size={26} style={{ textAlign: 'center' }}>Sequência salva: {s.streak} {s.streak === 1 ? 'dia' : 'dias'}</H>
+        <Button label="Voltar pra pergunta de hoje" onPress={() => router.replace('/')} style={{ alignSelf: 'stretch' }} />
+      </Card>
+    );
+  } else {
+    body = (
+      <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 26 }}>
+        <H size={24} style={{ textAlign: 'center' }}>Modo encontro liberado hoje 🕯️</H>
+        <Button label="Abrir os baralhos" onPress={() => router.replace('/encontro')} style={{ alignSelf: 'stretch' }} />
+      </Card>
+    );
+  }
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: 18, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
+      {open && id !== 'spicy' && <H size={26}>{d.emoji} {d.title}</H>}
+      {id === 'spicy' && s.me?.spicy && s.couple!.partnerSpicy && <H size={26}>🔥 Modo Picante</H>}
+      {body}
+    </ScrollView>
+  );
+}

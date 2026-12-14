@@ -1,8 +1,9 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { Lock } from '@/components/Lock';
 import { Button, Card, H, Muted, T } from '@/components/ui';
 import { DECKS, FREE_CARDS, type Deck } from '@/content/questions';
+import { door as doorRef, isOpen, openDoor } from '@/lib/doors';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { colors } from '@/theme';
@@ -10,7 +11,8 @@ import { colors } from '@/theme';
 /** Date night: one phone between the two of you, cards read out loud. FREE_CARDS per deck are open; the rest is Premium. */
 export default function Encontro() {
   const { state } = useApp();
-  const premium = !!state.couple?.premium;
+  const night = doorRef('deck', state);
+  const premium = !!state.couple && isOpen(state, 'deck', night.key);
   const [deck, setDeck] = useState<Deck | null>(null);
   const [i, setI] = useState(0);
 
@@ -30,9 +32,18 @@ export default function Encontro() {
             </Card>
           </Pressable>
         ))}
+        <Pressable accessibilityRole="button" onPress={() => openDoor(doorRef('spicy', state))}>
+          <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+            <T style={{ fontSize: 32 }}>🔥</T>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontWeight: '700', fontSize: 18 }}>Modo Picante</T>
+              <Muted>Pra esquentar. Só abre se os dois toparem. 18+</Muted>
+            </View>
+          </Card>
+        </Pressable>
         <Card style={{ backgroundColor: colors.surfaceHigh, borderColor: colors.surfaceHigh }}>
           <T style={{ fontWeight: '700' }}>Em breve</T>
-          <Muted>À distância · Picante · Dia dos Namorados</Muted>
+          <Muted>À distância · Dia dos Namorados</Muted>
         </Card>
       </ScrollView>
     );
@@ -43,7 +54,6 @@ export default function Encontro() {
     track('card_next', { deck: deck.id, i });
     if (!premium && i + 1 >= FREE_CARDS) {
       setI(i + 1);
-      router.push({ pathname: '/paywall', params: { from: 'deck' } });
       return;
     }
     setI((i + 1) % deck.cards.length);
@@ -55,11 +65,7 @@ export default function Encontro() {
       <Muted style={{ textAlign: 'center' }}>{deck.emoji} {deck.title} · {Math.min(i + 1, deck.cards.length)}/{deck.cards.length}</Muted>
       <Card style={{ flex: 1, justifyContent: 'center', padding: 28, minHeight: 300 }}>
         {locked ? (
-          <View style={{ alignItems: 'center', gap: 10 }}>
-            <T style={{ fontSize: 36 }}>🔒</T>
-            <H size={24} style={{ textAlign: 'center' }}>Mais {deck.cards.length - FREE_CARDS} perguntas esperando por vocês</H>
-            <Button label="Liberar" onPress={() => router.push({ pathname: '/paywall', params: { from: 'deck' } })} style={{ alignSelf: 'stretch' }} />
-          </View>
+          state.couple ? <Lock s={state} d={{ ...night, title: `Mais ${deck.cards.length - FREE_CARDS} perguntas esperando por vocês`, teaser: 'Todos os baralhos liberados a noite inteira.' }} /> : null
         ) : (
           <H size={28} style={{ textAlign: 'center' }}>{deck.cards[i]}</H>
         )}

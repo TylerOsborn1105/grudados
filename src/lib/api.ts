@@ -4,7 +4,7 @@ import { ensureUser, supabase } from './supabase';
 export type CoupleStatus = 'namorando' | 'noivos' | 'casados' | 'distancia';
 
 export type State = {
-  me?: { name: string };
+  me?: { name: string; spicy?: boolean };
   couple: null | {
     code: string;
     startedOn: string | null;
@@ -14,6 +14,14 @@ export type State = {
     partnerName: string | null;
     iStarted: boolean;
     createdDay: string;
+    starterName?: string | null;
+    partnerSpicy?: boolean;
+    /** Welcome gifts left (0 once used or expired). */
+    gifts?: number;
+    giftsUntil?: string | null;
+    giftsGiven?: boolean;
+    /** "door:key" pairs already opened for this couple. */
+    unlocks?: string[];
   };
   today?: {
     day: string;
@@ -26,12 +34,14 @@ export type State = {
     partnerReaction: string | null;
   };
   streak?: number;
+  /** Yesterday was missed: the streak that a rescue would bring back. */
+  rescue?: { day: string; streak: number } | null;
   daysTogether?: number;
 };
 
 export type HistoryDay = { day: string; q: number; mine: string; my_reaction: string | null; partner: string | null; partner_reaction: string | null };
 export type Peek = { name: string; full: boolean; answered: boolean } | null;
-export type ApiError = { error: 'not_found' | 'full' | 'already_paired' | 'length' | 'no_couple' | 'network' };
+export type ApiError = { error: 'not_found' | 'full' | 'already_paired' | 'length' | 'no_couple' | 'network' | 'no_gifts' };
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   if (DEMO) return demo(fn, args) as Promise<T>;
@@ -52,6 +62,9 @@ export const answer = (text: string) => rpc<State | ApiError>('gr_answer', { p_t
 export const react = (emoji: string) => rpc<State>('gr_react', { p_emoji: emoji });
 export const history = () => rpc<HistoryDay[]>('gr_history');
 export const tapPremium = (plan: string) => rpc<State>('gr_premium', { p_plan: plan });
+export const welcomeGifts = () => rpc<State>('gr_welcome_gifts');
+export const unlock = (door: string, key: string, via: 'gift' | 'buy') => rpc<State | ApiError>('gr_unlock', { p_door: door, p_key: key, p_via: via });
+export const setSpicy = (on: boolean) => rpc<State>('gr_spicy', { p_on: on });
 export const unpair = () => rpc<State>('gr_unpair');
 export const deleteMe = async () => {
   await rpc('gr_delete_me');

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Card, Muted, T } from '@/components/ui';
-import { DAILY } from '@/content/questions';
+import { answerText, questionFor } from '@/content/day';
 import { history, type HistoryDay } from '@/lib/api';
 import { dayLabel } from '@/lib/dates';
 import { useApp } from '@/lib/state';
@@ -20,11 +20,11 @@ export default function Nos() {
       {days.map((d) => (
         <Card key={d.day} style={{ gap: 10 }}>
           <Muted style={{ fontSize: 12 }}>{dayLabel(d.day)}</Muted>
-          <T style={{ fontWeight: '700' }}>{DAILY[d.q % DAILY.length]}</T>
+          <T style={{ fontWeight: '700' }}>{questionFor(d.q)}</T>
           <View style={{ gap: 6 }}>
-            <T><T style={{ fontWeight: '700' }}>Você: </T>{d.mine}</T>
+            <T><T style={{ fontWeight: '700' }}>Você: </T>{answerText(d.q, d.mine)}</T>
             <T style={{ color: d.partner ? colors.text : colors.muted }}>
-              <T style={{ fontWeight: '700' }}>{p}: </T>{d.partner ?? 'não respondeu'}
+              <T style={{ fontWeight: '700' }}>{p}: </T>{answerText(d.q, d.partner) ?? 'não respondeu'}
             </T>
           </View>
         </Card>
