@@ -86,10 +86,9 @@ export function door(door: DoorId, s: State, key?: string): DoorRef {
   }
 }
 
-/** The door that follows today's reveal: recap or milestone when due, spicy on weekend nights, otherwise "go deeper". */
+/** The door that follows today's reveal: recap when due, spicy on weekend nights, otherwise "go deeper". */
 export function doorOfTheDay(s: State): DoorRef {
   if (recentMesversario(s)) return door('recap', s);
-  if (recentMilestone(s)) return door('milestone', s);
   if (isWeekendNight()) return door('spicy', s);
   return door('deeper', s);
 }

@@ -6,9 +6,9 @@ import { Button, Card, H, Icon, Muted, Over, Ribbon, Row, T, TabBar, type IconNa
 import { DEEPER, guessFor, parseGuess } from '@/content/doors';
 import { isNewDeck, releasedDecks } from '@/content/questions';
 import { answerText, isGratitudeDay, isGuessOn, questionFor } from '@/content/day';
-import { answer, comebackCheck, comebackClaim, history, isError, plans as getPlans, react, shareStatus, type HistoryDay, type Plan, type ShareStatus, type State } from '@/lib/api';
+import { answer, comebackCheck, comebackClaim, history, isError, react, shareStatus, type HistoryDay, type ShareStatus, type State } from '@/lib/api';
 import { shareAnswersCard } from '@/lib/answersCard';
-import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, partnerQuietDays, PRICE, recapYear, yearOnSale, type DoorRef } from '@/lib/doors';
+import { door as doorRef, doorOfTheDay, isOpen, openDoor, partnerQuietDays, PRICE, recapYear, yearOnSale, type DoorRef } from '@/lib/doors';
 import { daysSince, monthsLabel, nextMesversario } from '@/lib/dates';
 import { DEMO, demo } from '@/lib/demo';
 import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
@@ -124,34 +124,6 @@ function NesteDia({ s }: { s: State }) {
   );
 }
 
-/** Planos a dois: the next dated plan as a countdown. */
-function Countdown({ s }: { s: State }) {
-  const [list, setList] = useState<Plan[] | null>(null);
-  const paired = !!s.couple?.paired;
-  useEffect(() => { if (paired) getPlans().then(setList).catch(() => {}); }, [paired]);
-  const today = s.today?.day;
-  if (!list || !today) return null;
-  const next = list.filter((x) => !x.done && x.day && x.day >= today).sort((a, b) => a.day!.localeCompare(b.day!))[0];
-  if (!next) return null;
-  const n = Math.round((Date.parse(`${next.day}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5);
-  return (
-    <Link href="/nos" asChild>
-      <Pressable accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 6 }}>
-        <View style={{ minWidth: 64, alignItems: 'center' }}>
-          <H size={34}>{n === 0 ? 'Hoje' : n}</H>
-          {n > 0 && <Over>{n === 1 ? 'dia' : 'dias'}</Over>}
-        </View>
-        <View style={{ flex: 1 }}>
-          <Muted style={{ fontSize: 13 }}>{n === 0 ? 'É hoje' : 'Faltam pra'}</Muted>
-          <T style={{ fontWeight: '700', fontSize: 17 }} numberOfLines={2}>{next.title}</T>
-        </View>
-        <Icon name="chevron" size={18} color={colors.muted} />
-      </Pressable>
-    </Link>
-  );
-}
-
-/** Top of Hoje: both faces, names, days together. */
 function Header({ s }: { s: State }) {
   const c = s.couple!;
   const days = daysSince(c.startedOn);
@@ -493,25 +465,6 @@ function Gifts({ s }: { s: State }) {
   );
 }
 
-function GiftBanner({ s }: { s: State }) {
-  const season = giftSeason();
-  if (!season || s.couple?.premium) return null;
-  const p = s.couple?.partnerName || 'seu amor';
-  return (
-    <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: 'gift', via: 'banner' }); router.push({ pathname: '/paywall', params: { from: 'gift' } }); }}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Icon name="gift" size={22} color={colors.accent} />
-        <View style={{ flex: 1 }}>
-          <T style={{ fontWeight: '600' }}>Presente de {season} pra {p}</T>
-          <Muted>1 ano de Grudados com tudo liberado, no Pix.</Muted>
-        </View>
-        <Icon name="chevron" size={18} color={colors.muted} />
-      </Card>
-    </Pressable>
-  );
-}
-
-/** Android first: once they've answered, offer the home-screen app (one tap where Chrome allows it). */
 function Install({ p }: { p: string }) {
   const [mode, setMode] = useState<InstallMode>(() => installMode());
   const [hidden, setHidden] = useState(() => typeof localStorage !== 'undefined' && localStorage.getItem('gr_install_no') === '1');
@@ -614,14 +567,12 @@ export default function Home() {
         <View style={{ height: 18 }} />
         <Comeback s={s} />
         <FadeUp delay={120}><Today s={s} /></FadeUp>
-        <Countdown s={s} />
         <NesteDia s={s} />
         {!s.couple!.paired && <Invite s={s} />}
         {!!s.today?.mine && <Install p={s.couple!.partnerName || 'seu amor'} />}
         <Gifts s={s} />
         {quiet > 0 ? <Quiet s={s} n={quiet} /> : <Rescue s={s} />}
         <SunCard s={s} />
-        {quiet === 0 && s.couple!.paired && <GiftBanner s={s} />}
         {s.couple!.paired && <View style={{ gap: 4 }}>
           <Over>Pra vocês</Over>
           {(() => {

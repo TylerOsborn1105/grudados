@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Mark, Muted, Over, Ribbon, T, type IconName } from '@/components/ui';
-import { isError, planAdd, tapPremium, unlock, welcomeGifts, type State } from '@/lib/api';
+import { isError, tapPremium, unlock, welcomeGifts, type State } from '@/lib/api';
 import { door as doorRef, NIGHT_DOORS, PRICE, PRICE_NIGHT, type DoorId } from '@/lib/doors';
 import { inviteLink, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
@@ -23,10 +23,8 @@ const BY_METHOD: Record<Method, Plan[]> = {
   card: [YEARLY, { id: 'mensal', title: 'Mensal', price: 'R$ 14,90/mês', note: 'Cancele quando quiser' }],
   pix: [
     { id: 'pix_ano', title: '1 ano no Pix', price: 'R$ 59,90', note: 'Pagamento único, sem renovação', badge: 'Mais escolhido', each: 'R$ 2,50 por pessoa/mês' },
-    { id: 'vitalicio', title: 'Pra sempre', price: 'R$ 99,90', note: 'Uma vez só, no Pix. Nunca mais paga.' },
   ],
 };
-const GIFT: Plan = { id: 'presente_ano', title: '1 ano de presente', price: 'R$ 59,90', note: 'No Pix. A gente avisa no WhatsApp de um jeito bonito.', badge: 'Presente' };
 const OFFER: Plan = { id: 'oferta', title: 'Anual com desconto', price: 'R$ 39,90 no 1º ano', note: 'Só agora, só uma vez' };
 
 // Concrete over categories: each perk shows a real card, so they can picture the moment they're paying for.
@@ -42,8 +40,6 @@ function ctaLabel(id: string, price: string) {
     case 'anual': return 'Começar 3 dias grátis';
     case 'mensal': return 'Assinar por R$ 14,90/mês';
     case 'pix_ano': return 'Pagar R$ 59,90 no Pix';
-    case 'vitalicio': return 'Pagar R$ 99,90 no Pix';
-    case 'presente_ano': return 'Dar de presente · R$ 59,90';
     case 'oferta': return 'Pegar por R$ 39,90';
     case 'night': return 'Abrir a noite · R$ 9,90';
     default: return `Abrir por ${price}`;
@@ -56,7 +52,7 @@ export default function Paywall() {
   const { from, door, key } = useLocalSearchParams<{ from?: string; door?: string; key?: string }>();
   const { state, setState } = useApp();
   const onboarding = from === 'onboarding';
-  const gifting = from === 'gift';
+  const gifting = false; // gift plan cut Dec 15 (feature freeze)
   const single = from === 'door' && door ? doorRef(door as DoorId, state, key) : null;
   const big = single?.door === 'year' || single?.door === 'night';
   const SINGLE: Plan | null = single ? { id: 'single', title: single.title, price: big ? PRICE_NIGHT : PRICE, note: single.door === 'year' ? 'Uma vez, no Pix. É de vocês pra sempre.' : 'Só desta vez · Pix ou cartão' } : null;
@@ -65,7 +61,7 @@ export default function Paywall() {
     ? { id: 'night', title: 'Noite completa', price: PRICE_NIGHT, note: 'Picante, todos os baralhos e Ir mais fundo, esta noite', badge: 'Melhor noite' } : null;
   const [method, setMethod] = useState<Method>('card');
   const revealing = from === 'reveal';
-  const head = [gifting ? GIFT : null, revealing ? REVEAL_OFFER : null, SINGLE, NIGHT].filter(Boolean) as Plan[];
+  const head = [revealing ? REVEAL_OFFER : null, SINGLE, NIGHT].filter(Boolean) as Plan[];
   const plans = [...head, ...BY_METHOD[method]];
   const [pick, setPick] = useState(plans[0].id);
   const switchTo = (m: Method) => {
@@ -241,7 +237,6 @@ export default function Paywall() {
               <Button kind="wa" label={`Contar pra ${partner} no WhatsApp`} style={{ alignSelf: 'stretch' }}
                 onPress={() => openWhatsApp(`Te dei um presente 🎁 1 ano de Grudados pra gente, com tudo liberado 💛 ${state.couple!.paired && typeof window !== 'undefined' ? window.location.origin : inviteLink(state.couple!.code)}`, 'gift')} />
             )}
-            {!gifting && !single && state.couple?.paired && <PickNight p={partner} />}
             <Button label="Continuar" onPress={leave} style={{ alignSelf: 'stretch' }} />
           </View>
         )}
@@ -297,41 +292,5 @@ function Proof({ s }: { s: State }) {
       <Icon name="heart" size={18} color={colors.accent} />
       <T style={{ fontWeight: '600', flex: 1 }}>Vocês já responderam juntos {n} de {total} dias.</T>
     </View>
-  );
-}
-
-const isoLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-/** Trial kickoff: a trial with nothing planned ends in a cancel, so the first thing Premium does is put a night on the calendar. */
-function PickNight({ p }: { p: string }) {
-  const [done, setDone] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const now = new Date();
-  const days = [0, 1, 2].map((k) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + k));
-  const label = (d: Date, k: number) => (k === 0 ? 'Hoje' : k === 1 ? 'Amanhã' : d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '').replace(/^./, (x) => x.toUpperCase()));
-  const pick = async (d: Date, k: number) => {
-    setBusy(true);
-    try {
-      const r = await planAdd('Noite a dois no Grudados', isoLocal(d));
-      if (Array.isArray(r)) { setDone(label(d, k)); track('trial_night', { in_days: k }); }
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Card style={{ gap: 10, alignSelf: 'stretch' }}>
-      <T style={{ fontWeight: '700' }}>{done ? `Marcado: ${done.toLowerCase()} é noite de vocês.` : `Escolham a noite de vocês`}</T>
-      <Muted>{done ? `Tá na contagem do Hoje. Avisa ${p}!` : `Modo encontro, Picante e Ir mais fundo, numa noite só de vocês.`}</Muted>
-      {!done && (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {days.map((d, k) => (
-            <Pressable key={k} disabled={busy} onPress={() => void pick(d, k)} accessibilityRole="button"
-              style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.hair, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
-              <T style={{ fontWeight: '600', fontSize: 14 }}>{label(d, k)}</T>
-            </Pressable>
-          ))}
-        </View>
-      )}
-    </Card>
   );
 }
