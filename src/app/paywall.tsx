@@ -37,6 +37,20 @@ const PERKS: [IconName, string, string][] = [
   ['calendar', 'Retrospectiva de cada mesversário', 'O mês de vocês, a partir das respostas dos dois.'],
   ['together', 'Um paga, os dois usam', 'Vale pro casal, nos dois celulares.'],
 ];
+/** The button says exactly what happens and what it costs. */
+function ctaLabel(id: string, price: string) {
+  switch (id) {
+    case 'anual': return 'Começar 3 dias grátis';
+    case 'mensal': return 'Assinar por R$ 14,90/mês';
+    case 'pix_ano': return 'Pagar R$ 59,90 no Pix';
+    case 'vitalicio': return 'Pagar R$ 99,90 no Pix';
+    case 'presente_ano': return 'Dar de presente · R$ 59,90';
+    case 'oferta': return 'Pegar por R$ 39,90';
+    case 'night': return 'Abrir a noite · R$ 9,90';
+    default: return `Abrir por ${price}`;
+  }
+}
+
 const REVEAL_OFFER: Plan = { id: 'oferta', title: 'Anual, 1º ano', price: 'R$ 39,90', note: 'Só hoje · depois R$ 59,90 por ano', badge: 'Só hoje', each: 'R$ 1,66 por pessoa/mês' };
 
 export default function Paywall() {
@@ -113,7 +127,7 @@ export default function Paywall() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <Ribbon height={240} />
-      <ScrollView contentContainerStyle={{ padding: 22, gap: 16, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 22, gap: 16, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         {mode === 'plans' && (
           <Pressable onPress={close} disabled={!canClose} accessibilityRole="button" accessibilityLabel="Fechar" style={{ alignSelf: 'flex-end', padding: 6, opacity: canClose ? 1 : 0 }}>
             <Icon name="x" size={22} color={colors.text} />
@@ -122,14 +136,14 @@ export default function Paywall() {
 
         {mode === 'plans' && (
           <>
-            <View style={{ height: 56 }} />
+            <View style={{ height: 24 }} />
             <Over>{gifting ? 'Presente' : single ? 'Só esta vez' : onboarding ? 'Sua resposta tá guardada' : revealing ? 'A primeira de muitas' : 'Grudados Premium'}</Over>
             <H size={32}>
               {gifting ? `Dê o Grudados de presente pra ${partner}` : single ? single.title : `Tudo liberado pra você e ${partner}`}
             </H>
             {single && <Muted>{single.teaser}</Muted>}
             <Proof s={state} />
-            <View style={{ gap: 14, marginVertical: 6 }}>
+            {!single && <View style={{ gap: 14, marginVertical: 6 }}>
               {PERKS.map(([e, t, d]) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 14 }}>
                   <View style={{ paddingTop: 2 }}><Icon name={e} size={20} color={colors.accent} /></View>
@@ -139,7 +153,7 @@ export default function Paywall() {
                   </View>
                 </View>
               ))}
-            </View>
+            </View>}
             <View style={{ gap: 10 }}>
               {plans.map((p, idx) => {
                 const on = pick === p.id;
@@ -180,7 +194,6 @@ export default function Paywall() {
               })}
             </View>
             {pick === 'anual' && <Trial />}
-            <Button label={pick === 'anual' ? 'Começar 3 dias grátis' : pick === 'presente_ano' ? 'Dar de presente' : method === 'pix' && BY_METHOD.pix.some((x) => x.id === pick) ? 'Pagar no Pix' : 'Continuar'} busy={busy} onPress={() => buy(pick)} />
             {!single && !gifting && state.couple && (
               <Pressable onPress={split} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
                 <Muted style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Dividir com {partner}: R$ 29,95 pra cada</Muted>
@@ -206,7 +219,7 @@ export default function Paywall() {
             </View>
             <H size={30} style={{ textAlign: 'center' }}>{nGifts} presentes pra vocês começarem</H>
             <T style={{ textAlign: 'center', fontSize: 17, color: colors.muted }}>
-              Usem pra abrir o que quiserem: uma noite no Modo Picante, ir mais fundo numa pergunta, salvar a sequência. Valem até {giftUntil}.
+              Usem pra abrir o que quiserem: uma noite no Modo Picante, ir mais fundo numa pergunta, salvar a sequência. É só tocar num cadeado e escolher “Usar 1 presente”. Valem até {giftUntil}.
               {!state.couple?.paired ? ` E tem mais 1 esperando: ele chega quando ${partner} entrar.` : ''}
             </T>
             <Button label="Começar" onPress={leave} />
@@ -235,6 +248,17 @@ export default function Paywall() {
           </View>
         )}
       </ScrollView>
+      {mode === 'plans' && (
+        // Sticky: the buy button is always on screen, with the exact price on it. No scrolling to find it.
+        <View style={{ borderTopWidth: 1, borderColor: colors.hair, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 14, gap: 6 }}>
+          <View style={{ maxWidth: 480, width: '100%', alignSelf: 'center', gap: 6 }}>
+            <Button label={ctaLabel(pick, plans.find((x) => x.id === pick)?.price ?? '')} busy={busy} onPress={() => buy(pick)} />
+            <Muted style={{ textAlign: 'center', fontSize: 12 }}>
+              {pick === 'anual' ? 'Nada é cobrado hoje · a gente avisa antes · cancele em 2 toques' : pick === 'mensal' ? 'Cancele quando quiser, em 2 toques' : 'Pagamento único · sem renovação'}
+            </Muted>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }

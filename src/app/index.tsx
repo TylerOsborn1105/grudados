@@ -80,23 +80,17 @@ function ShareAnswers({ s, question }: { s: State; question: string }) {
   if (!st) return null;
   const both = st.me && st.partner;
   const make = () => shareAnswersCard({ question, me: t.mine ?? '', myName: s.me?.name || 'Você', them: t.partner ?? '', theirName: p });
+  const agree = async () => { track('share_ok'); setSt(await shareStatus(t.day, true)); };
   return (
-    <View style={{ borderRadius: 16, backgroundColor: colors.surfaceHigh, padding: 14, gap: 8 }}>
-      {both ? (
-        <>
-          <T style={{ fontWeight: '700' }}>Vocês dois toparam postar</T>
-          <Button kind="soft" icon="share" label="Criar o card pros stories" onPress={() => void make()} />
-        </>
-      ) : st.me ? (
-        <Muted style={{ textAlign: 'center' }}>Você topou postar as respostas de hoje. Falta {p} topar também.</Muted>
-      ) : (
-        <>
-          <T style={{ fontWeight: '600' }}>Ficou bonito? Postem as duas respostas</T>
-          <Muted>Vira um card pros stories, só se vocês dois toparem.</Muted>
-          <Button kind="soft" label="Eu topo postar" onPress={async () => { track('share_ok'); setSt(await shareStatus(t.day, true)); }} />
-        </>
-      )}
-    </View>
+    <Pressable accessibilityRole="button" disabled={!!st.me && !both} onPress={() => (both ? void make() : void agree())}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+      <Icon name="share" size={18} color={colors.muted} />
+      <View style={{ flex: 1 }}>
+        <T style={{ fontWeight: '600', fontSize: 15 }}>{both ? 'Criar o card pros stories' : st.me ? `Falta ${p} topar postar` : 'Postar as duas respostas?'}</T>
+        <Muted style={{ fontSize: 13 }}>{both ? 'Vocês dois toparam.' : st.me ? 'Quando topar, o card fica pronto aqui.' : 'Só vira card se vocês dois toparem.'}</Muted>
+      </View>
+      {!(st.me && !both) && <T style={{ fontWeight: '700', color: colors.accent, fontSize: 14 }}>{both ? 'Criar' : 'Eu topo'}</T>}
+    </Pressable>
   );
 }
 
@@ -326,9 +320,9 @@ function Today({ s }: { s: State }) {
               );
             })}
           </View>
-          <FirstRevealOffer s={s} />
+          {/* One ask at a time: the first-day offer, otherwise "go deeper". Sharing is a quiet row below. */}
+          {!c.premium && (s.daysTogether ?? 0) <= 1 ? <FirstRevealOffer s={s} /> : <AfterReveal s={s} />}
           {!g && <ShareAnswers s={s} question={q} />}
-          <AfterReveal s={s} />
           <Muted style={{ textAlign: 'center' }}>Amanhã tem pergunta nova.</Muted>
         </>
       )}
@@ -381,9 +375,7 @@ function GuessReveal({ s }: { s: State }) {
  * only on that day. The wall after the first answer stays as the anchor.
  */
 function FirstRevealOffer({ s }: { s: State }) {
-  const show = !s.couple?.premium && (s.daysTogether ?? 0) <= 1;
-  useEffect(() => { if (show) track('reveal_offer_view'); }, [show]);
-  if (!show) return null;
+  useEffect(() => { track('reveal_offer_view'); }, []);
   return (
       <View style={{ borderRadius: 18, padding: 18, gap: 8, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.accent }}>
         <Over>A primeira de muitas</Over>
@@ -396,6 +388,14 @@ function FirstRevealOffer({ s }: { s: State }) {
         <Button label="Quero pros dois" onPress={() => { track('reveal_offer_tap'); router.push({ pathname: '/paywall', params: { from: 'reveal' } }); }} />
       </View>
   );
+}
+
+/** A locked door, tapped by whoever can buy with no gifts left: straight to the price, no extra screen. */
+function goDoor(d: DoorRef, s: State) {
+  const c = s.couple;
+  const locked = d.door !== 'spicy' && !isOpen(s, d.door, d.key);
+  if (locked && c?.iStarted && !(c.gifts ?? 0)) router.push({ pathname: '/paywall', params: { from: 'door', door: d.door, key: d.key } });
+  else openDoor(d);
 }
 
 /** After the reveal: "go deeper" shows its first question, blurred, right in the loop; other doors keep the teaser row. */
@@ -411,7 +411,7 @@ function DeeperPeek({ d, s }: { d: DoorRef; s: State }) {
   const gifts = s.couple?.gifts ?? 0;
   useEffect(() => { track('door_teaser', { door: 'deeper', via: 'peek' }); }, []);
   return (
-    <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: 'deeper', via: 'peek' }); openDoor(d); }}>
+    <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: 'deeper', via: 'peek' }); goDoor(d, s); }}>
       <View style={{ gap: 10, borderTopWidth: 1, borderColor: colors.hair, paddingTop: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Icon name="waves" size={20} color={colors.accent} />
@@ -421,7 +421,10 @@ function DeeperPeek({ d, s }: { d: DoorRef; s: State }) {
           <T style={[{ fontWeight: '600', fontSize: 16 }, { filter: 'blur(5px)', userSelect: 'none' } as object]} aria-hidden>{first}</T>
         </View>
         {[1, 2].map((k) => <View key={k} style={{ height: 10, borderRadius: 5, backgroundColor: colors.hair, width: k === 1 ? '80%' : '55%' }} />)}
-        <Muted style={{ fontSize: 13 }}>{gifts > 0 ? `Abrir com 1 presente (${gifts === 1 ? 'resta 1' : `restam ${gifts}`})` : `Abrir pros dois · ${PRICE}`}</Muted>
+        <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, backgroundColor: colors.cta, paddingHorizontal: 16, minHeight: 40 }}>
+          <Icon name={gifts > 0 ? 'gift' : 'lock'} size={16} color={colors.ctaInk} />
+          <T style={{ fontWeight: '700', color: colors.ctaInk, fontSize: 14 }}>{gifts > 0 ? `Abrir com 1 presente` : `Abrir pros dois · ${PRICE}`}</T>
+        </View>
       </View>
     </Pressable>
   );
@@ -431,7 +434,7 @@ function DoorTeaser({ d, s }: { d: DoorRef; s: State }) {
   const open = d.door !== 'spicy' && isOpen(s, d.door, d.key);
   useEffect(() => { track('door_teaser', { door: d.door }); }, [d.door]);
   return (
-    <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: d.door, via: 'teaser' }); openDoor(d); }}>
+    <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: d.door, via: 'teaser' }); goDoor(d, s); }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: 1, borderColor: colors.hair, paddingTop: 16 }}>
         <Icon name={d.icon} size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
@@ -647,15 +650,15 @@ export default function Home() {
         {quiet > 0 ? <Quiet s={s} n={quiet} /> : <Rescue s={s} />}
         <SunCard s={s} />
         <Week s={s} />
-        {quiet === 0 && <GiftBanner s={s} />}
-        <View style={{ gap: 4 }}>
+        {quiet === 0 && s.couple!.paired && <GiftBanner s={s} />}
+        {s.couple!.paired && <View style={{ gap: 4 }}>
           <Over>Pra vocês</Over>
           <Row icon="flame" title="Modo Picante" tag="18+"
             detail={s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? 'Seu sim tá guardado em segredo.' : 'Seu sim fica em segredo até os dois toparem.'}
             onPress={() => openDoor(doorRef('spicy', s))} />
-          {yearOnSale() && <Row icon="party" title={`Retrospectiva ${recapYear()}`} tag="NOVO" detail="O ano de vocês em respostas, pronto pra postar." onPress={() => { track('door_tap', { door: 'year', via: 'row' }); openDoor(doorRef('year', s)); }} />}
+          {yearOnSale() && (s.daysTogether ?? 0) >= 7 && <Row icon="party" title={`Retrospectiva ${recapYear()}`} tag="NOVO" detail="O ano de vocês em respostas, pronto pra postar." onPress={() => { track('door_tap', { door: 'year', via: 'row' }); openDoor(doorRef('year', s)); }} />}
           <Row icon="phone" title="Papel de parede de hoje" detail="Os dias juntos de vocês na tela de bloqueio." onPress={() => void shareWallpaper(s)} last />
-        </View>
+        </View>}
       </ScrollView>
       </View>
       <TabBar />

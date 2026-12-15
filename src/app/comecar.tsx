@@ -112,7 +112,9 @@ export default function Comecar() {
         {step === 1 && (
           <View style={{ gap: 14 }}>
             <H>Quem são vocês?</H>
+            <Over>Você</Over>
             <TextInput autoFocus value={name} onChangeText={setName} placeholder="Seu nome ou apelido" maxLength={24} style={input} returnKeyType="next" />
+            <Over style={{ marginTop: 6 }}>Seu amor</Over>
             <TextInput value={partner} onChangeText={setPartner} placeholder="Nome ou apelido do seu amor" maxLength={24} style={input}
               onSubmitEditing={() => name.trim() && partner.trim() && next()} />
             <Button label="Continuar" disabled={!name.trim() || !partner.trim()} onPress={next} />

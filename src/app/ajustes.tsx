@@ -93,7 +93,11 @@ export default function Ajustes() {
         <Card style={{ gap: 6 }}>
           <T style={{ fontWeight: '700' }}>{state.me?.name} & {p}</T>
           <Muted>{c.paired ? 'Vocês estão grudados.' : `Esperando ${p} entrar.`}</Muted>
-          <Muted>{c.premium ? 'Premium: liberado no teste fechado' : 'Plano grátis'}</Muted>
+          {c.premium ? <Muted>Premium: liberado no teste fechado</Muted> : (
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/paywall', params: { from: 'ajustes' } })} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Muted>Plano grátis · <T style={{ color: colors.accent, fontWeight: '700' }}>Ver o Premium</T></Muted>
+            </Pressable>
+          )}
           {!c.paired && (
             <Button kind="wa" label="Reenviar convite" onPress={() => openWhatsApp(inviteText(c.partnerName, c.code), 'invite_again')} style={{ marginTop: 8 }} />
           )}
