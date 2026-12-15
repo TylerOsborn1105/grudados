@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Mark, Muted, Over, Ribbon, T, type IconName } from '@/components/ui';
@@ -13,16 +13,19 @@ import { colors } from '@/theme';
 // Prototype paywall ("fake door"): real prices, but a tap only records the choice and gives the couple
 // Premium for the closed test. No card, no Pix, nothing is charged. Real checkout comes after the test.
 
-type Plan = { id: string; title: string; price: string; note: string; badge?: string };
+type Plan = { id: string; title: string; price: string; note: string; badge?: string; each?: string };
+type Method = 'card' | 'pix';
 
-// One yearly plan up front (RevenueCat: a single annual product usually converts best); the rest,
-// including the lifetime anchor, sit behind "Ver outros planos".
-const YEARLY: Plan = { id: 'anual', title: 'Anual', price: 'R$ 4,99/mês', note: '3 dias grátis · R$ 59,90 por ano', badge: 'Mais escolhido' };
-const MORE: Plan[] = [
-  { id: 'mensal', title: 'Mensal', price: 'R$ 14,90/mês', note: 'Cancele quando quiser' },
-  { id: 'pix_ano', title: '1 ano no Pix', price: 'R$ 59,90', note: 'Pagamento único, sem renovação' },
-  { id: 'vitalicio', title: 'Pra sempre', price: 'R$ 99,90', note: 'Uma vez só, no Pix. Nunca mais paga.' },
-];
+// Pix is how most of Brazil pays, so it gets equal billing with the card trial: a Cartão / Pix switch,
+// two plans each. Per-person prices because the person deciding is paying for two.
+const YEARLY: Plan = { id: 'anual', title: 'Anual', price: 'R$ 4,99/mês', note: '3 dias grátis · depois R$ 59,90 por ano', badge: 'Mais escolhido', each: 'R$ 2,50 por pessoa' };
+const BY_METHOD: Record<Method, Plan[]> = {
+  card: [YEARLY, { id: 'mensal', title: 'Mensal', price: 'R$ 14,90/mês', note: 'Cancele quando quiser' }],
+  pix: [
+    { id: 'pix_ano', title: '1 ano no Pix', price: 'R$ 59,90', note: 'Pagamento único, sem renovação', badge: 'Mais escolhido', each: 'R$ 2,50 por pessoa/mês' },
+    { id: 'vitalicio', title: 'Pra sempre', price: 'R$ 99,90', note: 'Uma vez só, no Pix. Nunca mais paga.' },
+  ],
+};
 const GIFT: Plan = { id: 'presente_ano', title: '1 ano de presente', price: 'R$ 59,90', note: 'No Pix. A gente avisa no WhatsApp de um jeito bonito.', badge: 'Presente' };
 const OFFER: Plan = { id: 'oferta', title: 'Anual com desconto', price: 'R$ 39,90 no 1º ano', note: 'Só agora, só uma vez' };
 
@@ -41,14 +44,25 @@ export default function Paywall() {
   const gifting = from === 'gift';
   const single = from === 'door' && door ? doorRef(door as DoorId, state, key) : null;
   const big = single?.door === 'year' || single?.door === 'night';
-  const SINGLE: Plan | null = single ? { id: 'single', title: single.title, price: big ? PRICE_NIGHT : PRICE, note: single.door === 'year' ? 'Uma vez, no Pix. É de vocês pra sempre.' : 'Só desta vez, no Pix' } : null;
+  const SINGLE: Plan | null = single ? { id: 'single', title: single.title, price: big ? PRICE_NIGHT : PRICE, note: single.door === 'year' ? 'Uma vez, no Pix. É de vocês pra sempre.' : 'Só desta vez · Pix ou cartão' } : null;
   // Noite completa: offered next to any of the three night doors, as the obvious upgrade over R$4,90.
   const NIGHT: Plan | null = single && NIGHT_DOORS.includes(single.door)
     ? { id: 'night', title: 'Noite completa', price: PRICE_NIGHT, note: 'Picante, todos os baralhos e Ir mais fundo, esta noite', badge: 'Melhor noite' } : null;
-  const head = [gifting ? GIFT : null, SINGLE, NIGHT, YEARLY].filter(Boolean) as Plan[];
-  const [more, setMore] = useState(false);
-  const plans = more ? [...head, ...MORE] : head;
-  const [pick, setPick] = useState(head[0].id);
+  const [method, setMethod] = useState<Method>('card');
+  const head = [gifting ? GIFT : null, SINGLE, NIGHT].filter(Boolean) as Plan[];
+  const plans = [...head, ...BY_METHOD[method]];
+  const [pick, setPick] = useState(plans[0].id);
+  const switchTo = (m: Method) => {
+    if (m === method) return;
+    track('pay_method', { method: m, from: from ?? 'unknown' });
+    setMethod(m);
+    if (!head.some((p) => p.id === pick)) setPick(BY_METHOD[m][0].id);
+  };
+  const split = () => {
+    track('split_tap', { from: from ?? 'unknown' });
+    const link = state.couple?.paired && typeof window !== 'undefined' ? window.location.origin : state.couple ? inviteLink(state.couple.code) : '';
+    openWhatsApp(`Amor, bora pegar o Grudados Premium juntos? Dá R$ 29,95 pra cada no ano e libera tudo pros dois 💛 ${link}`, 'split');
+  };
   const [mode, setMode] = useState<'plans' | 'gifts' | 'done'>('plans');
   const [busy, setBusy] = useState(false);
   // The onboarding wall is hard: the close button only shows after a few seconds (Candle does the same).
@@ -123,10 +137,26 @@ export default function Paywall() {
               ))}
             </View>
             <View style={{ gap: 10 }}>
-              {plans.map((p) => {
+              {plans.map((p, idx) => {
                 const on = pick === p.id;
                 return (
-                  <Pressable key={p.id} onPress={() => setPick(p.id)} accessibilityRole="radio">
+                  <Fragment key={p.id}>
+                  {idx === head.length && (head.length > 0 ? <Over style={{ marginTop: 8 }}>Ou tudo liberado, sempre</Over> : null)}
+                  {idx === head.length && (
+                    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.hair, padding: 4 }}>
+                    {(['card', 'pix'] as Method[]).map((m) => {
+                      const on = method === m;
+                      return (
+                        <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => switchTo(m)}
+                          style={{ flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, backgroundColor: on ? colors.cta : 'transparent' }}>
+                          {m === 'card' && <Icon name="card" size={18} color={on ? colors.ctaInk : colors.text} />}
+                          <T style={{ fontWeight: '600', color: on ? colors.ctaInk : colors.text }}>{m === 'card' ? 'Cartão' : 'Pix'}</T>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  )}
+                  <Pressable onPress={() => setPick(p.id)} accessibilityRole="radio">
                     <Card style={{ borderWidth: on ? 2 : 1, borderColor: on ? colors.cta : colors.hair, padding: on ? 15 : 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                       <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 6 : 1.5, borderColor: on ? colors.cta : colors.muted }}>
                       </View>
@@ -137,14 +167,26 @@ export default function Paywall() {
                       <View style={{ alignItems: 'flex-end' }}>
                         {p.badge && <T style={{ fontSize: 10.5, color: colors.accent, fontWeight: '700', letterSpacing: 1 }}>{p.badge.toUpperCase()}</T>}
                         <T style={{ fontWeight: '700' }}>{p.price}</T>
+                        {p.each && <Muted style={{ fontSize: 12 }}>{p.each}</Muted>}
                       </View>
                     </Card>
                   </Pressable>
+                  </Fragment>
                 );
               })}
             </View>
-            {!more && <Pressable onPress={() => setMore(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Muted style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Ver outros planos</Muted></Pressable>}
-            <Button label={pick === 'anual' ? 'Começar 3 dias grátis' : pick === 'presente_ano' ? 'Dar de presente' : 'Continuar'} busy={busy} onPress={() => buy(pick)} />
+            {pick === 'anual' && <Trial />}
+            <Button label={pick === 'anual' ? 'Começar 3 dias grátis' : pick === 'presente_ano' ? 'Dar de presente' : method === 'pix' && BY_METHOD.pix.some((x) => x.id === pick) ? 'Pagar no Pix' : 'Continuar'} busy={busy} onPress={() => buy(pick)} />
+            {!single && !gifting && state.couple && (
+              <Pressable onPress={split} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Muted style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Dividir com {partner}: R$ 29,95 pra cada</Muted>
+              </Pressable>
+            )}
+            <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
+              <Icon name="shield" size={16} color={colors.muted} />
+              <Muted style={{ fontSize: 13 }}>Pagamento seguro · 7 dias pra pedir reembolso</Muted>
+            </View>
+            <Muted style={{ textAlign: 'center', fontSize: 12 }}>Sem taxa extra: o preço é esse. Na fatura aparece GRUDADOS.</Muted>
             <Muted style={{ textAlign: 'center', fontSize: 13 }}>Teste fechado: nada é cobrado agora.</Muted>
           </>
         )}
@@ -189,5 +231,29 @@ export default function Paywall() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Candle-style trial timeline: the fear is "I'll forget and get charged", so say exactly when and that we warn first. */
+function Trial() {
+  const rows: [IconName, string, string][] = [
+    ['lock', 'Hoje', 'Tudo liberado pros dois. Nada é cobrado.'],
+    ['bell', 'Dia 2', 'A gente te avisa que o teste tá acabando.'],
+    ['calendar', 'Dia 3', 'Começa o anual: R$ 59,90. Cancele antes em 2 toques, em Ajustes.'],
+  ];
+  return (
+    <Card style={{ gap: 12 }}>
+      {rows.map(([i, t, d], k) => (
+        <View key={t} style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: k === 0 ? colors.cta : colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={i} size={16} color={k === 0 ? colors.ctaInk : colors.accent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontWeight: '600' }}>{t}</T>
+            <Muted style={{ fontSize: 13 }}>{d}</Muted>
+          </View>
+        </View>
+      ))}
+    </Card>
   );
 }
