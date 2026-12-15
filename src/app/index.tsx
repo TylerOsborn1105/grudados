@@ -4,6 +4,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Muted, Over, Ribbon, Row, T, TabBar, type IconName } from '@/components/ui';
 import { DEEPER, guessFor, parseGuess } from '@/content/doors';
+import { isNewDeck, releasedDecks } from '@/content/questions';
 import { answerText, isGratitudeDay, isGuessOn, questionFor } from '@/content/day';
 import { answer, comebackCheck, comebackClaim, history, isError, plans as getPlans, react, shareStatus, type HistoryDay, type Plan, type ShareStatus, type State } from '@/lib/api';
 import { shareAnswersCard } from '@/lib/answersCard';
@@ -653,6 +654,13 @@ export default function Home() {
         {quiet === 0 && s.couple!.paired && <GiftBanner s={s} />}
         {s.couple!.paired && <View style={{ gap: 4 }}>
           <Over>Pra vocês</Over>
+          {(() => {
+            const fresh = releasedDecks(s.today?.day ?? '').find((d) => isNewDeck(d, s.today?.day ?? ''));
+            return fresh ? (
+              <Row icon={fresh.icon} title={`Baralho novo: ${fresh.title}`} tag="NOVO" detail={fresh.blurb}
+                onPress={() => { track('deck_open', { deck: fresh.id, via: 'home' }); router.push({ pathname: '/encontro', params: { deck: fresh.id } }); }} />
+            ) : null;
+          })()}
           <Row icon="flame" title="Modo Picante" tag="18+"
             detail={s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? 'Seu sim tá guardado em segredo.' : 'Seu sim fica em segredo até os dois toparem.'}
             onPress={() => openDoor(doorRef('spicy', s))} />

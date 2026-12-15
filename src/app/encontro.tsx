@@ -1,10 +1,11 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Lock } from '@/components/Lock';
-import { Button, Card, H, Icon, Muted, Over, Row, TabBar } from '@/components/ui';
+import { Button, Card, H, Icon, Muted, Over, Row, T, TabBar } from '@/components/ui';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { DECKS, FREE_CARDS, type Deck } from '@/content/questions';
-import { door as doorRef, isOpen, openDoor } from '@/lib/doors';
+import { allDecks, FREE_CARDS, isNewDeck, nextDeck, type Deck } from '@/content/questions';
+import { dayOf, door as doorRef, isOpen, openDoor } from '@/lib/doors';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { colors } from '@/theme';
@@ -14,7 +15,12 @@ export default function Encontro() {
   const { state } = useApp();
   const night = doorRef('deck', state);
   const premium = !!state.couple && isOpen(state, 'deck', night.key);
-  const [deck, setDeck] = useState<Deck | null>(null);
+  const today = dayOf(state);
+  const decks = allDecks(today);
+  const coming = nextDeck(today);
+  const { deck: wanted } = useLocalSearchParams<{ deck?: string }>();
+  // Opened from "Baralho novo" on Hoje: go straight into that deck.
+  const [deck, setDeck] = useState<Deck | null>(() => decks.find((d) => d.id === wanted) ?? null);
   const [i, setI] = useState(0);
 
   if (!deck) {
@@ -25,16 +31,22 @@ export default function Encontro() {
         <H size={30}>Um celular entre vocês dois.</H>
         <Muted>Uma pergunta por vez, em voz alta. {premium ? 'Tudo liberado.' : `${FREE_CARDS} perguntas grátis em cada baralho.`}</Muted>
         <View>
-          {DECKS.map((d) => (
-            <Row key={d.id} icon={d.icon} title={d.title} detail={d.blurb} tag={premium ? undefined : `${d.cards.length}`}
+          {decks.map((d) => (
+            <Row key={d.id} icon={d.icon} title={d.title} detail={d.blurb} tag={isNewDeck(d, today) ? 'NOVO' : premium ? undefined : `${d.cards.length}`}
               onPress={() => { track('deck_open', { deck: d.id }); setDeck(d); setI(0); }} />
           ))}
           <Row icon="flame" title="Modo Picante" detail="Pra reacender a intimidade. Seu sim fica em segredo até os dois toparem." tag="18+" onPress={() => openDoor(doorRef('spicy', state))} last />
         </View>
-        <Card style={{ backgroundColor: 'transparent' }}>
-          <Over>Em breve</Over>
-          <Muted>Dia dos Namorados · Viagem a dois · Primeiro ano juntos</Muted>
-        </Card>
+        {coming && (
+          <Card style={{ backgroundColor: 'transparent', flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Icon name={coming.icon} size={22} color={colors.muted} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Over>Próximo baralho · {untilLabel(today, coming.from!)}</Over>
+              <T style={{ fontWeight: '600' }}>{coming.title}</T>
+              <Muted style={{ fontSize: 13 }}>{coming.blurb} Todo mês chega um baralho novo.</Muted>
+            </View>
+          </Card>
+        )}
       </ScrollView>
       <TabBar />
       </SafeAreaView>
@@ -70,4 +82,12 @@ export default function Encontro() {
     </View>
     </SafeAreaView>
   );
+}
+
+/** "chega em 12 dias" / "chega amanhã". */
+function untilLabel(today: string, from: string) {
+  const n = Math.round((Date.parse(`${from}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5);
+  if (n <= 1) return 'chega amanhã';
+  if (n <= 31) return `chega em ${n} dias`;
+  return `chega em ${new Date(`${from}T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'long', timeZone: 'UTC' })}`;
 }

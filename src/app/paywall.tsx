@@ -33,7 +33,7 @@ const OFFER: Plan = { id: 'oferta', title: 'Anual com desconto', price: 'R$ 39,9
 const PERKS: [IconName, string, string][] = [
   ['flame', 'Modo Picante, os 3 níveis', '"Qual lembrança nossa ainda te dá frio na barriga?"'],
   ['waves', 'Ir mais fundo, todo dia', '"O que você sentiu lendo a minha resposta?"'],
-  ['wine', 'Modo encontro, 9 baralhos', '"Se a gente voltasse ao primeiro encontro, o que você faria diferente?"'],
+  ['wine', 'Modo encontro + um baralho novo todo mês', '"Se a gente voltasse ao primeiro encontro, o que você faria diferente?"'],
   ['calendar', 'Retrospectiva de cada mesversário', 'O mês de vocês, a partir das respostas dos dois.'],
   ['together', 'Um paga, os dois usam', 'Vale pro casal, nos dois celulares.'],
 ];
