@@ -34,7 +34,6 @@ const PERKS: [IconName, string, string][] = [
   ['flame', 'Modo Picante, os 3 níveis', '"Qual lembrança nossa ainda te dá frio na barriga?"'],
   ['waves', 'Ir mais fundo, todo dia', '"O que você sentiu lendo a minha resposta?"'],
   ['wine', 'Modo encontro + um baralho novo todo mês', '"Se a gente voltasse ao primeiro encontro, o que você faria diferente?"'],
-  ['calendar', 'Retrospectiva de cada mesversário', 'O mês de vocês, a partir das respostas dos dois.'],
   ['together', 'Um paga, os dois usam', 'Vale pro casal, nos dois celulares.'],
 ];
 /** The button says exactly what happens and what it costs. */
@@ -201,10 +200,9 @@ export default function Paywall() {
             )}
             <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
               <Icon name="shield" size={16} color={colors.muted} />
-              <Muted style={{ fontSize: 13 }}>Pagamento seguro · 7 dias pra pedir reembolso</Muted>
+              <Muted style={{ fontSize: 12.5 }}>Pagamento seguro · sem taxa extra · 7 dias pra reembolso</Muted>
             </View>
-            <Muted style={{ textAlign: 'center', fontSize: 12 }}>Sem taxa extra: o preço é esse. Na fatura aparece GRUDADOS.</Muted>
-            <Muted style={{ textAlign: 'center', fontSize: 13 }}>Teste fechado: nada é cobrado agora.</Muted>
+            <Muted style={{ textAlign: 'center', fontSize: 12 }}>Teste fechado: nada é cobrado agora.</Muted>
           </>
         )}
 

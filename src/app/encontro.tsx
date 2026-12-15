@@ -17,6 +17,11 @@ export default function Encontro() {
   const premium = !!state.couple && isOpen(state, 'deck', night.key);
   const today = dayOf(state);
   const decks = allDecks(today);
+  // A short list: the newest calendar deck plus the core three; everything else folds under "Mais baralhos".
+  const CORE = ['noite', 'provavel', 'pazes'];
+  const top = [decks[0], ...decks.filter((d) => CORE.includes(d.id) && d !== decks[0])];
+  const rest = decks.filter((d) => !top.includes(d));
+  const [all, setAll] = useState(false);
   const coming = nextDeck(today);
   const { deck: wanted } = useLocalSearchParams<{ deck?: string }>();
   // Opened from "Baralho novo" on Hoje: go straight into that deck.
@@ -31,10 +36,11 @@ export default function Encontro() {
         <H size={30}>Um celular entre vocês dois.</H>
         <Muted>Uma pergunta por vez, em voz alta. {premium ? 'Tudo liberado.' : `${FREE_CARDS} perguntas grátis em cada baralho.`}</Muted>
         <View>
-          {decks.map((d) => (
+          {(all ? [...top, ...rest] : top).map((d) => (
             <Row key={d.id} icon={d.icon} title={d.title} detail={d.blurb} tag={isNewDeck(d, today) ? 'NOVO' : premium ? undefined : `${d.cards.length}`}
               onPress={() => { track('deck_open', { deck: d.id }); setDeck(d); setI(0); }} />
           ))}
+          {!all && <Row icon="plus" title={`Mais ${rest.length} baralhos`} detail="Sonhos, à distância, fé, dinheiro e mais." onPress={() => { track('decks_more'); setAll(true); }} />}
           <Row icon="flame" title="Modo Picante" detail="Pra reacender a intimidade. Seu sim fica em segredo até os dois toparem." tag="18+" onPress={() => openDoor(doorRef('spicy', state))} last />
         </View>
         {coming && (

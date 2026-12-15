@@ -15,7 +15,6 @@ import { installMode, onInstallAvailable, promptInstall, type InstallMode } from
 import { copyText, inviteLink, inviteText, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
 import { takePendingDoor, track } from '@/lib/track';
-import { shareWallpaper } from '@/lib/wallpaper';
 import { enablePush, nudge, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
 import { Avatars, FadeUp, Reveal, Sun } from '@/components/Couple';
 import { colors } from '@/theme';
@@ -512,34 +511,6 @@ function GiftBanner({ s }: { s: State }) {
   );
 }
 
-/** Sunday: the week in numbers, free. The monthly recap is the paid version. */
-function Week({ s }: { s: State }) {
-  const [days, setDays] = useState<HistoryDay[] | null>(null);
-  const sunday = s.today ? new Date(`${s.today.day}T12:00:00`).getDay() === 0 : false;
-  useEffect(() => { if (sunday) history().then(setDays).catch(() => {}); }, [sunday]);
-  if (!sunday || !days) return null;
-  const t0 = new Date(`${s.today!.day}T12:00:00`);
-  t0.setDate(t0.getDate() - 7);
-  const since = t0.toISOString().slice(0, 10);
-  const week = days.filter((d) => d.day > since);
-  const both = week.filter((d) => d.partner).length;
-  let hits = 0, tries = 0;
-  for (const d of week) {
-    if (!isGuessOn(d.q, d.day)) continue;
-    const a = parseGuess(d.mine), b = parseGuess(d.partner);
-    if (a && b) { tries += 2; hits += Number(a.guess === b.me) + Number(b.guess === a.me); }
-  }
-  return (
-    <Card style={{ gap: 6 }}>
-      <Over>A semana de vocês</Over>
-      <T>{both} de 7 dias respondidos juntos</T>
-      {tries > 0 && <T>{hits} de {tries} chutes certos</T>}
-      {!!s.streak && <T>Sequência de {s.streak}</T>}
-      <Muted>A retrospectiva completa sai no mesversário.</Muted>
-    </Card>
-  );
-}
-
 /** Android first: once they've answered, offer the home-screen app (one tap where Chrome allows it). */
 function Install({ p }: { p: string }) {
   const [mode, setMode] = useState<InstallMode>(() => installMode());
@@ -650,7 +621,6 @@ export default function Home() {
         <Gifts s={s} />
         {quiet > 0 ? <Quiet s={s} n={quiet} /> : <Rescue s={s} />}
         <SunCard s={s} />
-        <Week s={s} />
         {quiet === 0 && s.couple!.paired && <GiftBanner s={s} />}
         {s.couple!.paired && <View style={{ gap: 4 }}>
           <Over>Pra vocês</Over>
@@ -665,7 +635,6 @@ export default function Home() {
             detail={s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? 'Seu sim tá guardado em segredo.' : 'Seu sim fica em segredo até os dois toparem.'}
             onPress={() => openDoor(doorRef('spicy', s))} />
           {yearOnSale() && (s.daysTogether ?? 0) >= 7 && <Row icon="party" title={`Retrospectiva ${recapYear()}`} tag="NOVO" detail="O ano de vocês em respostas, pronto pra postar." onPress={() => { track('door_tap', { door: 'year', via: 'row' }); openDoor(doorRef('year', s)); }} />}
-          <Row icon="phone" title="Papel de parede de hoje" detail="Os dias juntos de vocês na tela de bloqueio." onPress={() => void shareWallpaper(s)} last />
         </View>}
       </ScrollView>
       </View>
