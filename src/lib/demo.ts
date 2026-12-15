@@ -57,7 +57,8 @@ function state(db: Db) {
     me: { name: c.myName, spicy: !!c.spicyMe },
     couple: {
       code: c.code, startedOn: c.startedOn, status: c.status, premium: c.premium, paired: c.paired, partnerName: c.partnerName, iStarted: c.iStarted, createdDay: c.createdDay,
-      starterName: c.iStarted ? c.myName : c.partnerName, partnerSpicy: !!c.partnerSpicy,
+      starterName: c.iStarted ? c.myName : c.partnerName, partnerSpicy: !!c.partnerSpicy && !!c.spicyMe,
+      partnerLast: db.answers.filter((x) => x.them).map((x) => x.day).sort().at(-1) ?? null,
       gifts: c.giftsUntil && Date.parse(c.giftsUntil) > Date.now() ? c.gifts ?? 0 : 0, giftsUntil: c.giftsUntil ?? null, giftsGiven: !!c.giftsGiven, unlocks: c.unlocks ?? [],
     },
     rescue: null,

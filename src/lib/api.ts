@@ -15,7 +15,10 @@ export type State = {
     iStarted: boolean;
     createdDay: string;
     starterName?: string | null;
+    /** True only once BOTH said yes to Modo Picante (a lone yes stays secret). */
     partnerSpicy?: boolean;
+    /** Last day the partner answered (null if never). */
+    partnerLast?: string | null;
     /** Welcome gifts left (0 once used or expired). */
     gifts?: number;
     giftsUntil?: string | null;

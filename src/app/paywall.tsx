@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Mark, Muted, Over, Ribbon, T, type IconName } from '@/components/ui';
-import { isError, tapPremium, unlock, welcomeGifts } from '@/lib/api';
+import { isError, planAdd, tapPremium, unlock, welcomeGifts, type State } from '@/lib/api';
 import { door as doorRef, NIGHT_DOORS, PRICE, PRICE_NIGHT, type DoorId } from '@/lib/doors';
 import { inviteLink, openWhatsApp } from '@/lib/share';
 import { useApp } from '@/lib/state';
@@ -29,13 +29,15 @@ const BY_METHOD: Record<Method, Plan[]> = {
 const GIFT: Plan = { id: 'presente_ano', title: '1 ano de presente', price: 'R$ 59,90', note: 'No Pix. A gente avisa no WhatsApp de um jeito bonito.', badge: 'Presente' };
 const OFFER: Plan = { id: 'oferta', title: 'Anual com desconto', price: 'R$ 39,90 no 1º ano', note: 'Só agora, só uma vez' };
 
+// Concrete over categories: each perk shows a real card, so they can picture the moment they're paying for.
 const PERKS: [IconName, string, string][] = [
-  ['flame', 'Modo Picante liberado', 'Perguntas pra reacender a intimidade, quando os dois toparem.'],
-  ['wine', 'Modo encontro completo', 'Todas as perguntas pra noite de vocês, sem limite.'],
-  ['sparkles', 'Baralhos novos todo mês', 'Sonhos, planos, à distância, e muito mais.'],
-  ['calendar', 'Retrospectiva do mesversário', 'Um resumo do mês de vocês, escrito a partir das respostas.'],
+  ['flame', 'Modo Picante, os 3 níveis', '"Qual lembrança nossa ainda te dá frio na barriga?"'],
+  ['waves', 'Ir mais fundo, todo dia', '"O que você sentiu lendo a minha resposta?"'],
+  ['wine', 'Modo encontro, 9 baralhos', '"Se a gente voltasse ao primeiro encontro, o que você faria diferente?"'],
+  ['calendar', 'Retrospectiva de cada mesversário', 'O mês de vocês, a partir das respostas dos dois.'],
   ['together', 'Um paga, os dois usam', 'Vale pro casal, nos dois celulares.'],
 ];
+const REVEAL_OFFER: Plan = { id: 'oferta', title: 'Anual, 1º ano', price: 'R$ 39,90', note: 'Só hoje · depois R$ 59,90 por ano', badge: 'Só hoje', each: 'R$ 1,66 por pessoa/mês' };
 
 export default function Paywall() {
   const { from, door, key } = useLocalSearchParams<{ from?: string; door?: string; key?: string }>();
@@ -49,7 +51,8 @@ export default function Paywall() {
   const NIGHT: Plan | null = single && NIGHT_DOORS.includes(single.door)
     ? { id: 'night', title: 'Noite completa', price: PRICE_NIGHT, note: 'Picante, todos os baralhos e Ir mais fundo, esta noite', badge: 'Melhor noite' } : null;
   const [method, setMethod] = useState<Method>('card');
-  const head = [gifting ? GIFT : null, SINGLE, NIGHT].filter(Boolean) as Plan[];
+  const revealing = from === 'reveal';
+  const head = [gifting ? GIFT : null, revealing ? REVEAL_OFFER : null, SINGLE, NIGHT].filter(Boolean) as Plan[];
   const plans = [...head, ...BY_METHOD[method]];
   const [pick, setPick] = useState(plans[0].id);
   const switchTo = (m: Method) => {
@@ -120,11 +123,12 @@ export default function Paywall() {
         {mode === 'plans' && (
           <>
             <View style={{ height: 56 }} />
-            <Over>{gifting ? 'Presente' : single ? 'Só esta vez' : onboarding ? 'Sua resposta tá guardada' : 'Grudados Premium'}</Over>
+            <Over>{gifting ? 'Presente' : single ? 'Só esta vez' : onboarding ? 'Sua resposta tá guardada' : revealing ? 'A primeira de muitas' : 'Grudados Premium'}</Over>
             <H size={32}>
               {gifting ? `Dê o Grudados de presente pra ${partner}` : single ? single.title : `Tudo liberado pra você e ${partner}`}
             </H>
             {single && <Muted>{single.teaser}</Muted>}
+            <Proof s={state} />
             <View style={{ gap: 14, marginVertical: 6 }}>
               {PERKS.map(([e, t, d]) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 14 }}>
@@ -226,6 +230,7 @@ export default function Paywall() {
               <Button kind="wa" label={`Contar pra ${partner} no WhatsApp`} style={{ alignSelf: 'stretch' }}
                 onPress={() => openWhatsApp(`Te dei um presente 🎁 1 ano de Grudados pra gente, com tudo liberado 💛 ${state.couple!.paired && typeof window !== 'undefined' ? window.location.origin : inviteLink(state.couple!.code)}`, 'gift')} />
             )}
+            {!gifting && !single && state.couple?.paired && <PickNight p={partner} />}
             <Button label="Continuar" onPress={leave} style={{ alignSelf: 'stretch' }} />
           </View>
         )}
@@ -254,6 +259,57 @@ function Trial() {
           </View>
         </View>
       ))}
+    </Card>
+  );
+}
+
+/** Proof on the wall: they already show up for each other, so Premium isn't a bet on a partner who won't. */
+function Proof({ s }: { s: State }) {
+  const n = s.daysTogether ?? 0;
+  const c = s.couple;
+  if (n < 2 || !c || !s.today) return null;
+  const total = Math.max(n, Math.round((Date.parse(`${s.today.day}T12:00:00Z`) - Date.parse(`${c.createdDay}T12:00:00Z`)) / 864e5) + 1);
+  if (n / total < 0.5) return null; // only when it's actually good news
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+      <Icon name="heart" size={18} color={colors.accent} />
+      <T style={{ fontWeight: '600', flex: 1 }}>Vocês já responderam juntos {n} de {total} dias.</T>
+    </View>
+  );
+}
+
+const isoLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Trial kickoff: a trial with nothing planned ends in a cancel, so the first thing Premium does is put a night on the calendar. */
+function PickNight({ p }: { p: string }) {
+  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const now = new Date();
+  const days = [0, 1, 2].map((k) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + k));
+  const label = (d: Date, k: number) => (k === 0 ? 'Hoje' : k === 1 ? 'Amanhã' : d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '').replace(/^./, (x) => x.toUpperCase()));
+  const pick = async (d: Date, k: number) => {
+    setBusy(true);
+    try {
+      const r = await planAdd('Noite a dois no Grudados', isoLocal(d));
+      if (Array.isArray(r)) { setDone(label(d, k)); track('trial_night', { in_days: k }); }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card style={{ gap: 10, alignSelf: 'stretch' }}>
+      <T style={{ fontWeight: '700' }}>{done ? `Marcado: ${done.toLowerCase()} é noite de vocês.` : `Escolham a noite de vocês`}</T>
+      <Muted>{done ? `Tá na contagem do Hoje. Avisa ${p}!` : `Modo encontro, Picante e Ir mais fundo, numa noite só de vocês.`}</Muted>
+      {!done && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {days.map((d, k) => (
+            <Pressable key={k} disabled={busy} onPress={() => void pick(d, k)} accessibilityRole="button"
+              style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.hair, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
+              <T style={{ fontWeight: '600', fontSize: 14 }}>{label(d, k)}</T>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </Card>
   );
 }

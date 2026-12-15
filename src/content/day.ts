@@ -10,7 +10,7 @@ export const GRATITUDE: string[] = [
   'Que gesto meu, por menor que seja, você reparou essa semana?',
   'Em que momento da semana você sentiu que eu tava do seu lado?',
   'O que eu fiz essa semana que te fez sorrir?',
-  'Que jeito meu de cuidar de você apareceu essa semana?',
+  'Como eu cuidei de você essa semana, do meu jeito?',
   'Qual momento nosso dessa semana você quer guardar?',
   'Pelo que você quer me agradecer hoje?',
   'Que coisa simples que eu fiz essa semana valeu ouro?',

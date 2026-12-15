@@ -102,3 +102,13 @@ export function giftSeason(now = new Date()): string | null {
   if (now.getMonth() === 5 && now.getDate() <= 12) return 'Dia dos Namorados';
   return null;
 }
+
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
+
+/** Days the partner has been quiet (0 if they answered today or within the last day). Buy prompts step aside after 2. */
+export function partnerQuietDays(s: State): number {
+  const c = s.couple;
+  if (!c?.paired || !s.today || s.today.partnerAnswered) return 0;
+  const n = daysBetween(c.partnerLast ?? c.createdDay, s.today.day);
+  return n >= 2 ? n : 0;
+}

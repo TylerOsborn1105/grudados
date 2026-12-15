@@ -102,8 +102,12 @@ async function nudge(userId: string, body: { kind?: string; door?: string; key?:
     case 'thinking':
       // "Pensando em você": the one-tap bid. Up to 5 a day so it stays special.
       return { sent: await sendOnce(c.id, other.user_id, 'thinking', day, { title: name, body: `${name} tá pensando em você agora.`, url: '/?from=thinking', tag: 'thinking' }, 5) };
-    case 'spicy':
-      return { sent: await sendOnce(c.id, other.user_id, 'spicy', day, { title: 'Grudados 🔥', body: `${name} topou o Modo Picante. Só falta você.`, url: '/porta?door=spicy', tag: 'spicy' }) };
+    case 'spicy': {
+      // Secret opt-in: only announced once BOTH said yes, so nobody's yes is ever left hanging.
+      const { data: ms } = await supabase.from('gr_members').select('spicy_ok').eq('couple_id', c.id);
+      if (!ms || ms.length < 2 || !ms.every((m: { spicy_ok: boolean | null }) => m.spicy_ok)) return { sent: 0 };
+      return { sent: await sendOnce(c.id, other.user_id, 'spicy', day, { title: 'Grudados 🔥', body: `Vocês dois toparam o Modo Picante. Abriu.`, url: '/porta?door=spicy', tag: 'spicy' }) };
+    }
     case 'ask': {
       if (c.created_by === userId) return { sent: 0 };
       const door = /^[a-z]{3,12}$/.test(body.door ?? '') ? body.door! : 'deeper';

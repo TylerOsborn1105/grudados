@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, H, Icon, Muted, Over, Ribbon, Row, T, TabBar, type IconName } from '@/components/ui';
-import { guessFor, parseGuess } from '@/content/doors';
+import { DEEPER, guessFor, parseGuess } from '@/content/doors';
 import { answerText, isGratitudeDay, isGuessOn, questionFor } from '@/content/day';
 import { answer, comebackCheck, comebackClaim, history, isError, plans as getPlans, react, shareStatus, type HistoryDay, type Plan, type ShareStatus, type State } from '@/lib/api';
 import { shareAnswersCard } from '@/lib/answersCard';
-import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, recapYear, yearOnSale, type DoorRef } from '@/lib/doors';
+import { door as doorRef, doorOfTheDay, giftSeason, isOpen, openDoor, partnerQuietDays, PRICE, recapYear, yearOnSale, type DoorRef } from '@/lib/doors';
 import { daysSince, monthsLabel, nextMesversario } from '@/lib/dates';
 import { DEMO, demo } from '@/lib/demo';
 import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
@@ -326,8 +326,9 @@ function Today({ s }: { s: State }) {
               );
             })}
           </View>
+          <FirstRevealOffer s={s} />
           {!g && <ShareAnswers s={s} question={q} />}
-          <DoorTeaser d={doorOfTheDay(s)} s={s} />
+          <AfterReveal s={s} />
           <Muted style={{ textAlign: 'center' }}>Amanhã tem pergunta nova.</Muted>
         </>
       )}
@@ -375,6 +376,57 @@ function GuessReveal({ s }: { s: State }) {
 }
 
 /** The door after the reveal: one tap to the paid next step (or to it, if already open). */
+/**
+ * The couple's first reveal is when wanting peaks, so that's the main ask: the R$39,90 first-year offer,
+ * only on that day. The wall after the first answer stays as the anchor.
+ */
+function FirstRevealOffer({ s }: { s: State }) {
+  const show = !s.couple?.premium && (s.daysTogether ?? 0) <= 1;
+  useEffect(() => { if (show) track('reveal_offer_view'); }, [show]);
+  if (!show) return null;
+  return (
+      <View style={{ borderRadius: 18, padding: 18, gap: 8, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.accent }}>
+        <Over>A primeira de muitas</Over>
+        <T style={{ fontWeight: '700', fontSize: 18 }}>Gostaram? Tem muito mais disso.</T>
+        <Muted>Premium pros dois: Modo Picante, Modo encontro, Ir mais fundo e as retrospectivas. Só hoje, até meia-noite:</Muted>
+        <T style={{ fontWeight: '700' }}>
+          <T style={{ textDecorationLine: 'line-through', color: colors.muted, fontWeight: '400' }}>R$ 59,90</T>  R$ 39,90 no 1º ano
+          <T style={{ color: colors.muted, fontWeight: '400', fontSize: 13 }}>  · R$ 1,66 por pessoa/mês</T>
+        </T>
+        <Button label="Quero pros dois" onPress={() => { track('reveal_offer_tap'); router.push({ pathname: '/paywall', params: { from: 'reveal' } }); }} />
+      </View>
+  );
+}
+
+/** After the reveal: "go deeper" shows its first question, blurred, right in the loop; other doors keep the teaser row. */
+function AfterReveal({ s }: { s: State }) {
+  const d = doorOfTheDay(s);
+  if (d.door !== 'deeper' || isOpen(s, d.door, d.key)) return <DoorTeaser d={d} s={s} />;
+  return <DeeperPeek d={d} s={s} />;
+}
+
+function DeeperPeek({ d, s }: { d: DoorRef; s: State }) {
+  const q = s.today?.q ?? 0;
+  const first = DEEPER[(q * 3) % DEEPER.length];
+  const gifts = s.couple?.gifts ?? 0;
+  useEffect(() => { track('door_teaser', { door: 'deeper', via: 'peek' }); }, []);
+  return (
+    <Pressable accessibilityRole="button" onPress={() => { track('door_tap', { door: 'deeper', via: 'peek' }); openDoor(d); }}>
+      <View style={{ gap: 10, borderTopWidth: 1, borderColor: colors.hair, paddingTop: 16 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Icon name="waves" size={20} color={colors.accent} />
+          <T style={{ fontWeight: '700', flex: 1 }}>Mais 3 perguntas sobre isso</T>
+        </View>
+        <View style={{ borderRadius: 14, backgroundColor: colors.bg, padding: 14, overflow: 'hidden' }}>
+          <T style={[{ fontWeight: '600', fontSize: 16 }, { filter: 'blur(5px)', userSelect: 'none' } as object]} aria-hidden>{first}</T>
+        </View>
+        {[1, 2].map((k) => <View key={k} style={{ height: 10, borderRadius: 5, backgroundColor: colors.hair, width: k === 1 ? '80%' : '55%' }} />)}
+        <Muted style={{ fontSize: 13 }}>{gifts > 0 ? `Abrir com 1 presente (${gifts === 1 ? 'resta 1' : `restam ${gifts}`})` : `Abrir pros dois · ${PRICE}`}</Muted>
+      </View>
+    </Pressable>
+  );
+}
+
 function DoorTeaser({ d, s }: { d: DoorRef; s: State }) {
   const open = d.door !== 'spicy' && isOpen(s, d.door, d.key);
   useEffect(() => { track('door_teaser', { door: d.door }); }, [d.door]);
@@ -389,6 +441,24 @@ function DoorTeaser({ d, s }: { d: DoorRef; s: State }) {
         <Icon name={open ? 'chevron' : 'lock'} size={18} color={colors.muted} />
       </View>
     </Pressable>
+  );
+}
+
+/** The partner went quiet: no buy prompts (paying feels pointless then), just a warm way to call them back. */
+function Quiet({ s, n }: { s: State; n: number }) {
+  const p = s.couple?.partnerName || 'Seu amor';
+  useEffect(() => { track('quiet_view', { days: n }); }, [n]);
+  const call = () => {
+    track('quiet_call');
+    nudge('poke');
+    openWhatsApp(`Saudade de você no Grudados 💛 Tem pergunta nova esperando a gente: ${typeof window !== 'undefined' ? window.location.origin : ''}`, 'quiet');
+  };
+  return (
+    <Card style={{ gap: 10 }}>
+      <T style={{ fontWeight: '700' }}>Faz {n} dias que {p} não aparece</T>
+      <Muted>Acontece. Um recado carinhoso costuma trazer de volta, sem cobrança.</Muted>
+      <Button kind="wa" label={`Chamar ${p}`} onPress={call} />
+    </Card>
   );
 }
 
@@ -558,6 +628,7 @@ export default function Home() {
   // Your own invite link, opened on your own phone, just brings you home.
   if (joinCode && joinCode !== state.couple.code && !state.couple.paired) return <Redirect href="/entrar" />;
   const s = state;
+  const quiet = partnerQuietDays(s);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       {DEMO && <View style={{ backgroundColor: colors.plum, padding: 6, zIndex: 2 }}><T style={{ textAlign: 'center', color: '#FFF3EA', fontSize: 12.5 }}>Demonstração: sem servidor, com um par de mentirinha.</T></View>}
@@ -573,14 +644,14 @@ export default function Home() {
         {!s.couple!.paired && <Invite s={s} />}
         {!!s.today?.mine && <Install p={s.couple!.partnerName || 'seu amor'} />}
         <Gifts s={s} />
-        <Rescue s={s} />
+        {quiet > 0 ? <Quiet s={s} n={quiet} /> : <Rescue s={s} />}
         <SunCard s={s} />
         <Week s={s} />
-        <GiftBanner s={s} />
+        {quiet === 0 && <GiftBanner s={s} />}
         <View style={{ gap: 4 }}>
           <Over>Pra vocês</Over>
           <Row icon="flame" title="Modo Picante" tag="18+"
-            detail={s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? `Esperando ${s.couple!.partnerName || 'seu amor'} topar` : 'Só abre se os dois toparem.'}
+            detail={s.me?.spicy && s.couple!.partnerSpicy ? 'Os dois toparam. Hoje tem?' : s.me?.spicy ? 'Seu sim tá guardado em segredo.' : 'Seu sim fica em segredo até os dois toparem.'}
             onPress={() => openDoor(doorRef('spicy', s))} />
           {yearOnSale() && <Row icon="party" title={`Retrospectiva ${recapYear()}`} tag="NOVO" detail="O ano de vocês em respostas, pronto pra postar." onPress={() => { track('door_tap', { door: 'year', via: 'row' }); openDoor(doorRef('year', s)); }} />}
           <Row icon="phone" title="Papel de parede de hoje" detail="Os dias juntos de vocês na tela de bloqueio." onPress={() => void shareWallpaper(s)} last />

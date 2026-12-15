@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Lock } from '@/components/Lock';
 import { Button, Card, Chip, H, Icon, Muted, Over, Row, T } from '@/components/ui';
 import { shareYearStory, yearStats } from '@/lib/yearStory';
@@ -41,31 +41,48 @@ function Cards({ cards, free, open, lock, peek }: { cards: string[]; free: numbe
   );
 }
 
-/** Spicy mode only opens when both said yes: consent first, and the wait builds curiosity. */
+/**
+ * Spicy mode only opens when both said yes, and each yes is secret: nobody learns the other topou
+ * until both did, so asking never risks a "no". The partner only gets a neutral hint.
+ */
 function Spicy({ s }: { s: State }) {
   const { setState } = useApp();
   const p = s.couple?.partnerName || 'seu amor';
   const me = !!s.me?.spicy;
-  const them = !!s.couple?.partnerSpicy;
+  const both = !!s.couple?.partnerSpicy;
+  const yes = async () => {
+    const r = await setSpicy(true);
+    setState(r);
+    track('spicy_secret_yes');
+    // Announce only when this yes completes the pair.
+    if (r.couple?.partnerSpicy) nudge('spicy');
+  };
   if (!me) {
     return (
       <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
         <Icon name="flame" size={32} color={colors.accent} />
         <H size={26} style={{ textAlign: 'center' }}>Modo Picante</H>
-        <Muted style={{ textAlign: 'center' }}>Perguntas pra reacender a intimidade: relembrar, flertar e se descobrir de novo. Nada explícito, só o começo; o resto é com vocês. Só abre quando os dois toparem.</Muted>
-        <Button label="Eu topo" onPress={async () => { setState(await setSpicy(true)); nudge('spicy'); }} style={{ alignSelf: 'stretch' }} />
-        <Muted style={{ fontSize: 12 }}>Só para maiores de 18. Dá pra desligar quando quiser.</Muted>
+        <Muted style={{ textAlign: 'center' }}>Perguntas pra reacender a intimidade: relembrar, flertar e se descobrir de novo. Nada explícito, só o começo; o resto é com vocês.</Muted>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', alignSelf: 'stretch', backgroundColor: colors.bg, borderRadius: 14, padding: 14 }}>
+          <Icon name="lock" size={18} color={colors.accent} />
+          <Muted style={{ flex: 1 }}>Seu sim fica em segredo. {p} só fica sabendo se topar também, e aí abre pros dois ao mesmo tempo.</Muted>
+        </View>
+        <Button label="Eu toparia" onPress={() => void yes()} style={{ alignSelf: 'stretch' }} />
+        <Muted style={{ fontSize: 12 }}>Só para maiores de 18. Dá pra desfazer quando quiser.</Muted>
       </Card>
     );
   }
-  if (!them) {
+  if (!both) {
     const link = typeof window !== 'undefined' ? `${window.location.origin}/?door=spicy` : '';
     return (
       <Card style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
-        <Icon name="hourglass" size={30} color={colors.accent} />
-        <H size={24} style={{ textAlign: 'center' }}>Você topou. Falta {p}.</H>
-        <Muted style={{ textAlign: 'center' }}>O Modo Picante abre quando {p} topar também.</Muted>
-        <Button kind="wa" label={`Chamar ${p}`} onPress={() => { track('spicy_invite'); openWhatsApp(`Ativei o Modo Picante no Grudados: perguntas pra gente se curtir de um jeito mais íntimo. Só abre quando você topar também 💛 ${link}`, 'spicy'); }} style={{ alignSelf: 'stretch' }} />
+        <Icon name="lock" size={30} color={colors.accent} />
+        <H size={24} style={{ textAlign: 'center' }}>Seu sim tá guardado</H>
+        <Muted style={{ textAlign: 'center' }}>{p} não sabe que você topou. Se topar também, abre pros dois e vocês descobrem juntos.</Muted>
+        <Button kind="wa" label={`Mandar uma indireta pra ${p}`} onPress={() => { track('spicy_hint'); openWhatsApp(`Tem uma coisa nova no Grudados que eu queria ver com você 👀 ${link}`, 'spicy_hint'); }} style={{ alignSelf: 'stretch' }} />
+        <Pressable onPress={async () => { setState(await setSpicy(false)); track('spicy_secret_undo'); }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Muted style={{ textDecorationLine: 'underline' }}>Desfazer meu sim</Muted>
+        </Pressable>
       </Card>
     );
   }
